@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<title>The Nose Pizza – What's Next</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #0d7c38; --green-dark: #0a6530; --cream: #f9f5e6; --black: #000;
+    --paper: #fffdf5; --muted: #5e5a50; --muted-dark: #b9b4a3; --line: #e6dfc8; --line-dark: #262626;
+    --display: "DynaPuff", "Arial Rounded MT Bold", sans-serif;
+    --body: "Inter", system-ui, sans-serif;
+  }
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--body); -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #333; }
+  img { display: block; }
+
+  .slide {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    padding: 100px 130px; break-after: page; page-break-after: always;
+  }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .dark { background: var(--black); color: var(--cream); }
+  .cream { background: var(--cream); color: var(--black); }
+  .green { background: var(--green); color: var(--cream); }
+
+  h1, h2, h3, .display { font-family: var(--display); font-weight: 700; margin: 0; line-height: .95; letter-spacing: -0.01em; }
+  h1 { font-size: 150px; }
+  h2 { font-size: 104px; }
+  h3 { font-size: 40px; line-height: 1.05; }
+  .cream h2 { color: var(--black); }
+  p { margin: 0; }
+
+  .eyebrow { font: 700 21px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; margin-bottom: 26px; }
+  .cream .eyebrow { color: var(--green); }
+  .lead { font-size: 32px; line-height: 1.45; }
+  .dark .lead { color: var(--muted-dark); }
+  .cream .lead { color: var(--muted); }
+
+  .wave { font-family: var(--display); font-weight: 700; color: var(--green); display: inline-block; white-space: nowrap; }
+  .green .wave { color: var(--cream); }
+  .wave span { display: inline-block; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px; border-radius: 999px;
+    padding: 16px 30px; font: 700 20px/1 var(--body); letter-spacing: .12em; text-transform: uppercase;
+    background: var(--green); color: var(--cream);
+  }
+  .pill--outline { background: transparent; border: 3px solid currentColor; color: inherit; }
+
+  .foot { position: absolute; left: 130px; right: 130px; bottom: 44px; display: flex; justify-content: space-between; align-items: center; font: 600 18px var(--body); letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+  .foot img { height: 48px; width: auto; }
+
+  .card { border-radius: 26px; padding: 34px 36px; }
+  .dark .card { background: #121212; border: 2px solid var(--line-dark); }
+  .cream .card { background: var(--paper); border: 2px solid var(--line); }
+  .card h3 { margin-bottom: 12px; }
+  .card p { font-size: 25px; line-height: 1.45; }
+  .dark .card p { color: var(--muted-dark); }
+  .cream .card p { color: var(--muted); }
+  .num { font-family: var(--display); font-weight: 700; font-size: 30px; width: 58px; height: 58px; border-radius: 50%; background: var(--green); color: var(--cream); display: grid; place-items: center; margin-bottom: 20px; }
+
+  .photo { border-radius: 26px; object-fit: cover; }
+  .browser { border-radius: 22px; overflow: hidden; border: 2px solid var(--line-dark); background: #000; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+  .cream .browser { border-color: #d9d1b6; box-shadow: 0 24px 50px rgba(0,0,0,.18); }
+  .browser__bar { height: 36px; background: #1b1b1b; display: flex; align-items: center; gap: 9px; padding: 0 16px; }
+  .browser__bar i { width: 12px; height: 12px; border-radius: 50%; background: #4a4a4a; }
+  .browser__bar b { margin-left: 14px; font: 500 15px var(--body); color: #9a968a; }
+  .browser img { width: 100%; }
+
+  ul.ticks { list-style: none; padding: 0; margin: 0; }
+  ul.ticks li { position: relative; padding-left: 52px; font-size: 30px; line-height: 1.4; margin-bottom: 20px; }
+  ul.ticks li::before { content: ""; position: absolute; left: 0; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); }
+  ul.ticks li::after { content: ""; position: absolute; left: 10px; top: 15px; width: 8px; height: 14px; border: solid var(--cream); border-width: 0 4px 4px 0; transform: rotate(45deg); }
+  ul.ticks strong { font-weight: 700; }
+  .dark ul.ticks li { color: var(--cream); }
+
+  .chip { display: inline-block; border-radius: 999px; padding: 12px 24px; font: 600 24px var(--body); margin: 0 10px 12px 0; }
+  .dark .chip { background: #161616; border: 2px solid #2e2e2e; color: var(--cream); }
+  .cream .chip { background: var(--paper); border: 2px solid var(--line); }
+  .chip--green { background: var(--green) !important; border-color: var(--green) !important; color: var(--cream) !important; }
+
+  .row { display: flex; gap: 40px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; }
+
+  /* Marquee strip like the site */
+  .marquee { position: absolute; left: 0; right: 0; bottom: 0; background: var(--black); border-top: 1px solid var(--line-dark); padding: 26px 0; white-space: nowrap; overflow: hidden; }
+  .marquee span { font-family: var(--display); font-weight: 700; font-size: 38px; color: var(--cream); margin-right: 44px; }
+  .marquee span.g { color: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- 1 · Title -->
+<section class="slide dark">
+  <div style="position:absolute;left:130px;top:70px"><img src="../images/logo-wordmark-cream.png" style="height:110px;width:auto" alt=""></div>
+  <div style="position:absolute;left:130px;top:250px;width:1050px">
+    <p class="eyebrow">Family-run Neapolitan pizza · Gqeberha (PE)</p>
+    <h1>What's next for The&nbsp;Nose</h1>
+    <p class="wave" data-wave style="font-size:66px;margin-top:34px">(more than just a pizza place!)</p>
+    <p class="lead" style="margin-top:34px;width:880px">New ideas and improvements for the year ahead – from the family at 155 Main Road, Walmer.</p>
+  </div>
+  <img src="../images/pizza-toss.png" alt="" style="position:absolute;right:300px;top:110px;width:330px;transform:rotate(-6deg)">
+  <img src="../images/chef-body.png" alt="" style="position:absolute;right:120px;top:230px;height:740px;width:auto">
+  <div class="marquee">
+    <span>Neapolitan pizza</span><span class="g">✶</span><span>Mamma's lasagne</span><span class="g">✶</span><span>Sicilian cannoli</span><span class="g">✶</span><span>Hot honey</span><span class="g">✶</span><span>Family run since 2020</span><span class="g">✶</span><span>Neapolitan pizza</span>
+  </div>
+</section>
+
+<!-- 2 · Where we are -->
+<section class="slide cream">
+  <div style="display:grid;grid-template-columns:1fr 520px;gap:80px;height:100%">
+    <div>
+      <p class="eyebrow">Where we are today</p>
+      <h2>Small shop, big love</h2>
+      <div class="grid3" style="margin-top:56px">
+        <div class="card"><div class="display" style="font-size:84px;color:var(--green)">5.0★</div><p>from 447 Google reviews</p></div>
+        <div class="card"><div class="display" style="font-size:84px;color:var(--green)">2020</div><p>started by Eppie in August</p></div>
+        <div class="card"><div class="display" style="font-size:84px;color:var(--green)">Pickup</div><p>only – ordered on Storekit</p></div>
+      </div>
+      <p class="wave" data-wave style="font-size:52px;margin-top:56px">(about the people &amp; the product – not the money)</p>
+      <p class="lead" style="margin-top:46px;color:var(--black);font-weight:600">What's holding us back:</p>
+      <div style="margin-top:18px">
+        <span class="chip">📞 Phones that never stop</span><span class="chip">🍕 A 27-pizza menu</span><span class="chip">🗓️ Rosters by hand</span>
+      </div>
+    </div>
+    <img class="photo" src="../images/storefront.jpg" alt="" style="width:520px;height:880px">
+  </div>
+</section>
+
+<!-- 3 · New website -->
+<section class="slide dark">
+  <div style="display:grid;grid-template-columns:640px 1fr;gap:70px;align-items:start">
+    <div>
+      <p class="eyebrow">thenosepizza.co.za</p>
+      <h2>Our new website</h2>
+      <ul class="ticks" style="margin-top:50px">
+        <li>One home for <strong>ordering</strong>, our story, shop, events &amp; classes</li>
+        <li><strong>“Can't decide?”</strong> picker drops a pizza straight into the Storekit basket</li>
+        <li>Shop, events &amp; weddings, classes waitlist</li>
+        <li>Daily Slice game &amp; loyalty page</li>
+        <li>Built so <strong>Google</strong> finds us</li>
+      </ul>
+      <span class="pill" style="margin-top:20px">Goal: fewer calls, more online orders</span>
+    </div>
+    <div style="position:relative;padding-top:40px">
+      <div class="browser"><div class="browser__bar"><i></i><i></i><i></i><b>thenosepizza.co.za</b></div><img src="shots/home.png" alt=""></div>
+      <div style="position:absolute;right:-40px;bottom:-140px;width:250px;border-radius:38px;overflow:hidden;border:10px solid #1b1b1b;box-shadow:0 30px 60px rgba(0,0,0,.5)"><img src="shots/home-mobile.png" alt="" style="width:100%"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Website tour -->
+<section class="slide cream" style="padding-top:80px">
+  <p class="eyebrow">A quick tour</p>
+  <h2 style="font-size:84px">Something for everyone</h2>
+  <div class="grid2" style="margin-top:44px;gap:34px 50px">
+    <div><div class="browser"><div class="browser__bar"><i></i><i></i><i></i><b>/shop</b></div><img src="shots/shop.png" alt="" style="height:300px;object-fit:cover;object-position:top"></div><p class="lead" style="margin-top:14px;font-size:26px"><strong style="color:#000">Shop</strong> – hot honey &amp; merch, couriered across SA</p></div>
+    <div><div class="browser"><div class="browser__bar"><i></i><i></i><i></i><b>/events</b></div><img src="shots/events.png" alt="" style="height:300px;object-fit:cover;object-position:top"></div><p class="lead" style="margin-top:14px;font-size:26px"><strong style="color:#000">Events &amp; weddings</strong> – cannoli, tiramisu &amp; an enquiry form</p></div>
+    <div><div class="browser"><div class="browser__bar"><i></i><i></i><i></i><b>/rewards</b></div><img src="shots/loyalty.png" alt="" style="height:300px;object-fit:cover;object-position:top"></div><p class="lead" style="margin-top:14px;font-size:26px"><strong style="color:#000">Collect the slices</strong> – our loyalty card</p></div>
+    <div><div class="browser"><div class="browser__bar"><i></i><i></i><i></i><b>/daily-slice</b></div><img src="shots/daily.png" alt="" style="height:300px;object-fit:cover;object-position:top"></div><p class="lead" style="margin-top:14px;font-size:26px"><strong style="color:#000">The Daily Slice</strong> – a pizza word game, new every day</p></div>
+  </div>
+</section>
+
+<!-- 5 · Simpler menu -->
+<section class="slide dark">
+  <div style="display:grid;grid-template-columns:600px 1fr;gap:80px">
+    <div>
+      <p class="eyebrow">A simpler menu</p>
+      <div class="display" style="font-size:150px;line-height:.9;white-space:nowrap">27 → 11<span style="color:var(--green)">+1</span></div>
+      <p class="lead" style="margin-top:34px">Eleven favourites plus a weekly <strong style="color:var(--cream)">Eppie's Choice</strong>. Regulars still build “their” pizza with add-ons.</p>
+      <div style="margin-top:44px;display:flex;flex-direction:column;gap:16px;align-items:flex-start">
+        <span class="pill">Less waste</span><span class="pill">Faster Fridays</span><span class="pill">~8 fewer ingredients to buy</span>
+      </div>
+    </div>
+    <div style="padding-top:10px">
+      <h3 style="color:var(--green);margin-bottom:16px">Classics</h3>
+      <span class="chip">Margherita</span><span class="chip">Marinara</span><span class="chip">Pepperoni</span><span class="chip">Regina</span>
+      <h3 style="color:var(--green);margin:24px 0 16px">Meaty</h3>
+      <span class="chip">Meaty</span><span class="chip">Bacon, Avo &amp; Feta</span><span class="chip">Salami &amp; Gorgonzola</span>
+      <h3 style="color:var(--green);margin:24px 0 16px">Signatures</h3>
+      <span class="chip">Pepperoni &amp; Gorgonzola + hot honey</span><span class="chip">Quattro Stagioni</span><span class="chip">Eppie's Pizza</span>
+      <h3 style="color:var(--green);margin:24px 0 16px">Veg &amp; weekly</h3>
+      <span class="chip">Olives, Red Onion &amp; Avo</span><span class="chip chip--green">Eppie's Choice</span>
+      <div class="card" style="margin-top:30px">
+        <h3>Add-ons <span style="font-family:var(--body);font-size:24px;font-weight:500;color:var(--muted-dark)">(up to 3)</span></h3>
+        <p>Pepperoni · salami · bacon · ham · mushroom · olives · red onion · avo · feta · gorgonzola · hot honey · anchovies · artichokes</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · Eppie's Choice -->
+<section class="slide cream">
+  <div style="display:grid;grid-template-columns:560px 1fr;gap:90px;height:100%">
+    <img class="photo" src="../images/dad.jpg" alt="" style="width:560px;height:880px">
+    <div>
+      <p class="eyebrow">Keeping Dad creative</p>
+      <h2>Eppie's Choice</h2>
+      <p class="wave" data-wave style="font-size:54px;margin-top:22px">(one pizza a week, Dad's way)</p>
+      <div class="grid2" style="margin-top:50px;gap:28px">
+        <div class="card"><div class="num">1</div><h3>Announce Monday</h3><p>On the WhatsApp Channel and Instagram.</p></div>
+        <div class="card"><div class="num">2</div><h3>Limited batch</h3><p>Around 30 pizzas, on our quietest day.</p></div>
+        <div class="card"><div class="num">3</div><h3>Old favourites return</h3><p>Retired pizzas can come back as the special.</p></div>
+        <div class="card"><div class="num">4</div><h3>Then: the Club</h3><p>After 2 months, members get perks &amp; first dibs.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Products -->
+<section class="slide dark">
+  <p class="eyebrow">From our kitchen to yours</p>
+  <h2>Products: now &amp; next</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 380px;gap:50px;margin-top:56px">
+    <div>
+      <h3 style="color:var(--green);margin-bottom:24px">On the shelf</h3>
+      <ul class="ticks">
+        <li>Hot honey</li><li>Basil pesto (frozen)</li><li>Frozen Margheritas</li><li>Eppie's Workwear &amp; Dad Cap</li><li>Gift vouchers</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="color:var(--green);margin-bottom:24px">Coming next</h3>
+      <ul class="ticks">
+        <li><strong>Pizza night kit</strong> – dough balls, sauce &amp; mozzarella</li><li>Jarred pizza sauce &amp; fresh pasta</li><li>Chilli oil &amp; a tiramisu kit</li><li>Tote bag &amp; sticker pack</li><li>A 2027 calendar starring Dad &amp; the team</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <img class="photo" src="../images/hot-honey.jpg" alt="" style="width:380px;height:300px">
+      <img class="photo" src="../images/tees.jpg" alt="" style="width:380px;height:330px">
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Shop + recipes + classes -->
+<section class="slide cream">
+  <div style="display:grid;grid-template-columns:1fr 480px;gap:80px">
+    <div>
+      <p class="eyebrow">Shop · recipes · classes</p>
+      <h2>Learn it, love it, take it home</h2>
+      <div class="grid3" style="margin-top:56px;gap:26px">
+        <div class="card"><div class="num">1</div><h3>Read the recipe</h3><p>“From Dad's Kitchen” – easy recipes using our products.</p></div>
+        <div class="card"><div class="num">2</div><h3>Learn it in class</h3><p>Pasta making and date-night pizza, in the shop.</p></div>
+        <div class="card"><div class="num">3</div><h3>Take it home</h3><p>Buy the sauces, pasta &amp; hot honey you used.</p></div>
+      </div>
+      <p class="lead" style="margin-top:44px">Recipes bring people back to the website – and help us show up on Google.</p>
+    </div>
+    <img class="photo" src="../images/sauce.jpg" alt="" style="width:480px;height:880px">
+  </div>
+</section>
+
+<!-- 9 · Gift sets -->
+<section class="slide dark">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div><p class="eyebrow">Gift sets</p><h2>A gift for every budget</h2></div>
+    <span class="pill">🎄 Christmas at The Nose</span>
+  </div>
+  <div style="display:flex;align-items:flex-end;gap:26px;margin-top:70px;height:600px">
+    <div style="flex:1"><div class="card" style="height:230px;border-color:var(--green)"><div class="display" style="font-size:52px;color:var(--green)">~R50</div><p>Sticker pack · gift card</p></div></div>
+    <div style="flex:1"><div class="card" style="height:300px"><div class="display" style="font-size:52px;color:var(--green)">~R120</div><p>A jar of hot honey</p></div></div>
+    <div style="flex:1"><div class="card" style="height:370px"><div class="display" style="font-size:52px;color:var(--green)">~R250</div><p>Dad Cap or a voucher</p></div></div>
+    <div style="flex:1"><div class="card" style="height:440px"><div class="display" style="font-size:52px;color:var(--green)">~R450</div><p>Gift box: hot honey &amp; a handwritten card</p></div></div>
+    <div style="flex:1"><div class="card" style="height:510px"><div class="display" style="font-size:52px;color:var(--green)">~R560</div><p>The Fit: shirt + Dad Cap</p></div></div>
+    <div style="flex:1"><div class="card" style="height:580px;background:var(--green);border-color:var(--green)"><div class="display" style="font-size:52px;color:var(--cream)">R1000+</div><p style="color:var(--cream)">Corporate boxes for teams &amp; clients</p></div></div>
+  </div>
+</section>
+
+<!-- 10 · Catering -->
+<section class="slide cream">
+  <div style="display:grid;grid-template-columns:1fr 760px;gap:80px">
+    <div>
+      <p class="eyebrow">Catering</p>
+      <h2>Bringing The Nose to your event</h2>
+      <ul class="ticks" style="margin-top:56px">
+        <li><strong>Weddings &amp; parties</strong> – cannoli, tiramisu &amp; pizza</li>
+        <li>Working hand-in-hand with <strong>wedding planners</strong></li>
+        <li>Simple packages + an enquiry form on the website</li>
+        <li>Corporate lunches &amp; year-end functions</li>
+      </ul>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-content:center;height:880px">
+      <img class="photo" src="../images/tiramisu.jpg" alt="" style="width:100%;height:440px">
+      <img class="photo" src="../images/team.jpg" alt="" style="width:100%;height:440px">
+      <img class="photo" src="../images/dad-counter.jpg" alt="" style="width:100%;height:420px">
+      <img class="photo" src="../images/salami.jpg" alt="" style="width:100%;height:420px">
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Events + family-style dinners -->
+<section class="slide dark">
+  <div style="display:grid;grid-template-columns:1fr 480px;gap:80px">
+    <div>
+      <p class="eyebrow">More nights at The Nose</p>
+      <h2>Events &amp; family-style dinners</h2>
+      <div class="grid3" style="margin-top:56px;gap:26px">
+        <div class="card"><h3>Classes</h3><p>Pasta making and date-night pizza, right in the shop.</p></div>
+        <div class="card"><h3>Special nights</h3><p>Seasonal evenings and launches for new products.</p></div>
+        <div class="card" style="border-color:var(--green)"><h3 style="color:var(--green)">Family-style dinners</h3><p>Book ahead: long table, set menu, shared platters.</p></div>
+      </div>
+      <span class="pill" style="margin-top:44px">Booked &amp; paid ahead = no wasted food</span>
+    </div>
+    <img class="photo" src="../images/oven.jpg" alt="" style="width:480px;height:880px">
+  </div>
+</section>
+
+<!-- 12 · WhatsApp community -->
+<section class="slide cream">
+  <div style="display:grid;grid-template-columns:1fr 620px;gap:90px">
+    <div>
+      <p class="eyebrow">WhatsApp community</p>
+      <h2>Where our regulars hang out</h2>
+      <ul class="ticks" style="margin-top:56px">
+        <li>A <strong>WhatsApp Channel</strong> for news, specials &amp; new batches</li>
+        <li><strong>One</strong> friendly message, Fridays around 1pm – never spam</li>
+        <li>People choose to join and can leave any time</li>
+      </ul>
+      <div class="card" style="margin-top:30px;display:flex;gap:30px;align-items:center">
+        <img src="../.claude/roster-pics/1-monthly-pdf.jpg" alt="" style="width:300px;border-radius:12px;border:2px solid var(--line)">
+        <div><h3 style="font-size:34px">Bonus: a free staff roster</h3><p>Fair monthly shifts, shared as a PDF in the staff group, with swaps sorted on WhatsApp.</p></div>
+      </div>
+    </div>
+    <div style="background:#e9e2cf;border-radius:36px;padding:44px;height:860px;display:flex;flex-direction:column;justify-content:center;gap:24px">
+      <div style="display:flex;align-items:center;gap:18px"><div style="width:72px;height:72px;border-radius:50%;background:#000;display:grid;place-items:center"><img src="../images/logo-wordmark-cream.png" alt="" style="height:52px"></div><div><div style="font:700 28px var(--body)">The Nose Pizza</div><div style="font:500 20px var(--body);color:var(--muted)">WhatsApp Channel · example message</div></div></div>
+      <div style="background:#fff;border-radius:22px 22px 22px 6px;padding:28px 30px;font-size:27px;line-height:1.45;box-shadow:0 4px 0 rgba(0,0,0,.06)">🍕 <strong>Happy Friday!</strong><br>This week's <strong>Eppie's Choice</strong> is back on Wednesday – only 30 made.<br><br>Pre-order for pickup 👉 thenosepizza.co.za/order<div style="text-align:right;font-size:19px;color:#8a8577;margin-top:8px">13:00</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · Loyalty -->
+<section class="slide dark">
+  <div style="display:grid;grid-template-columns:1fr 600px;gap:90px;align-items:center;height:100%">
+    <div>
+      <p class="eyebrow">The Nose loyalty card</p>
+      <h2>Collect the slices</h2>
+      <p class="wave" data-wave style="font-size:58px;margin-top:20px">(get the whole pizza.)</p>
+      <div style="margin-top:50px;display:grid;gap:22px">
+        <div class="card" style="display:flex;gap:28px;align-items:center;padding:26px 32px"><div class="display" style="font-size:60px;color:var(--green);min-width:150px">4 🍕</div><p>A hot honey drizzle or an extra cannoli</p></div>
+        <div class="card" style="display:flex;gap:28px;align-items:center;padding:26px 32px"><div class="display" style="font-size:60px;color:var(--green);min-width:150px">8 🍕</div><p>A free Margherita or a Cannoli Combo</p></div>
+        <div class="card" style="display:flex;gap:28px;align-items:center;padding:26px 32px"><div class="display" style="font-size:60px;color:var(--green);min-width:150px">×3</div><p>Three full pizzas: a Dad Cap + your name on the Regulars Wall</p></div>
+      </div>
+      <p class="lead" style="margin-top:30px">Bonus slices for birthdays and bringing a friend.</p>
+    </div>
+    <svg viewBox="-110 -110 220 220" width="600" height="600" aria-hidden="true">
+      <circle r="104" fill="#2a2a2a"/>
+      <g id="slices"></g>
+      <circle r="104" fill="none" stroke="#f9f5e6" stroke-width="3" stroke-dasharray="6 6" opacity=".7"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 14 · Axxess -->
+<section class="slide cream">
+  <p class="eyebrow">Behind the scenes</p>
+  <h2>Moving away from Axxess</h2>
+  <p class="lead" style="margin-top:28px;width:1200px">A simpler, better-value setup – switched over without interrupting orders.</p>
+  <div class="grid4" style="margin-top:70px">
+    <div class="card"><div class="num">1</div><h3>Review</h3><p>List everything we use Axxess for today.</p></div>
+    <div class="card"><div class="num">2</div><h3>Compare</h3><p>Cost, support and reliability of the alternatives.</p></div>
+    <div class="card"><div class="num">3</div><h3>Switch</h3><p>Plan it for a quiet day – no downtime for orders or phones.</p></div>
+    <div class="card"><div class="num">4</div><h3>Fewer calls</h3><p>Online orders &amp; WhatsApp take the pressure off the phone.</p></div>
+  </div>
+</section>
+
+<!-- 15 · Piazza vibe -->
+<section class="slide dark">
+  <div style="display:grid;grid-template-columns:1fr 760px;gap:80px">
+    <div>
+      <p class="eyebrow">The shop</p>
+      <h2>A cute piazza vibe</h2>
+      <ul class="ticks" style="margin-top:56px">
+        <li>Fairy lights, greenery &amp; terracotta pots</li>
+        <li>A bench to sit on while you wait</li>
+        <li>Little Italian piazza touches, inside &amp; out</li>
+        <li><strong>Wine, one day:</strong> partner with a local wine farm, starting with special event licences for classes &amp; dinners</li>
+      </ul>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-content:center;height:880px">
+      <img class="photo" src="../images/nose-sign.jpg" alt="" style="width:100%;height:420px">
+      <img class="photo" src="../images/dad-wine.jpg" alt="" style="width:100%;height:420px">
+      <img class="photo" src="../images/sunnies.jpg" alt="" style="width:100%;height:420px">
+      <img class="photo" src="../images/dad-wave.jpg" alt="" style="width:100%;height:420px">
+    </div>
+  </div>
+</section>
+
+<!-- 16 · Roadmap -->
+<section class="slide cream">
+  <p class="eyebrow">The plan</p>
+  <h2>Our roadmap</h2>
+  <div class="grid3" style="margin-top:64px">
+    <div class="card" style="background:var(--green);border-color:var(--green);color:var(--cream)"><h3 style="font-size:56px;margin-bottom:26px">Now</h3>
+      <ul class="ticks"><li style="color:var(--cream)">New website live</li><li style="color:var(--cream)">WhatsApp Channel</li><li style="color:var(--cream)">Loyalty card</li><li style="color:var(--cream)">Staff roster</li></ul></div>
+    <div class="card"><h3 style="font-size:56px;margin-bottom:26px;color:var(--green)">Next 3 months</h3>
+      <ul class="ticks"><li>Simpler menu</li><li>Eppie's Choice</li><li>Gift sets &amp; Christmas</li><li>New products</li></ul></div>
+    <div class="card"><h3 style="font-size:56px;margin-bottom:26px;color:var(--green)">Later</h3>
+      <ul class="ticks"><li>Classes &amp; recipes</li><li>Family-style dinners</li><li>Catering packages</li><li>Piazza decor &amp; wine</li></ul></div>
+  </div>
+</section>
+
+<!-- 17 · Grazie -->
+<section class="slide green">
+  <div style="position:absolute;left:130px;top:220px;width:1100px">
+    <h1 style="font-size:260px">Grazie!</h1>
+    <p class="wave" data-wave style="font-size:70px;margin-top:30px">(more than just a pizza place!)</p>
+    <div style="margin-top:70px;display:flex;gap:20px;flex-wrap:wrap">
+      <span class="pill" style="background:var(--cream);color:var(--green)">thenosepizza.co.za</span>
+      <span class="pill pill--outline">@the_nose_pizza</span>
+      <span class="pill pill--outline">155 Main Road, Walmer</span>
+    </div>
+  </div>
+  <img src="../images/pizza-toss.png" alt="" style="position:absolute;right:250px;top:80px;width:330px;transform:rotate(8deg)">
+  <img src="../images/logo-wordmark-cream.png" alt="" style="position:absolute;right:160px;bottom:120px;height:620px;width:auto">
+</section>
+
+<script>
+  if (location.hash === '#grid') document.head.insertAdjacentHTML('beforeend', '<style>body{display:flex;flex-wrap:wrap;gap:40px;padding:40px;zoom:.24;width:8200px}</style>');
+  // Wavy hand lettering, like the website
+  document.querySelectorAll('[data-wave]').forEach((el) => {
+    const text = el.textContent;
+    el.textContent = '';
+    [...text].forEach((ch, i) => {
+      const s = document.createElement('span');
+      s.textContent = ch === ' ' ? ' ' : ch;
+      const y = Math.sin(i * 0.55) * 0.14;
+      const r = Math.cos(i * 0.55) * 5;
+      s.style.transform = `translateY(${y}em) rotate(${r}deg)`;
+      el.append(s);
+    });
+  });
+  // Loyalty pizza: 8 slices, 5 collected
+  const g = document.getElementById('slices');
+  for (let i = 0; i < 8; i++) {
+    const a1 = (i * 45 - 90) * Math.PI / 180, a2 = ((i + 1) * 45 - 90) * Math.PI / 180, r = 96;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M0 0 L${r * Math.cos(a1)} ${r * Math.sin(a1)} A${r} ${r} 0 0 1 ${r * Math.cos(a2)} ${r * Math.sin(a2)} Z`);
+    p.setAttribute('fill', i < 5 ? '#0d7c38' : '#1a1a1a');
+    p.setAttribute('stroke', '#000');
+    p.setAttribute('stroke-width', '3');
+    g.append(p);
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const am = (a1 + a2) / 2;
+    t.setAttribute('x', 62 * Math.cos(am)); t.setAttribute('y', 62 * Math.sin(am) + 7);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('font-family', 'DynaPuff'); t.setAttribute('font-weight', '700'); t.setAttribute('font-size', '22');
+    t.setAttribute('fill', '#f9f5e6');
+    t.textContent = i + 1;
+    g.append(t);
+  }
+</script>
+</body>
+</html>
