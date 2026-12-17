@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nose-whatsapp-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // One small database per customer chat (free plan: SQLite-backed Durable Objects).
+  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "Chat" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Chat"] }],
+  "vars": {
+    // From Meta: WhatsApp → API Setup. Fill these in before deploying.
+    "PHONE_NUMBER_ID": "",
+    "WABA_ID": "",
+    "STOREKIT_MCP_URL": "https://order.storekit.com/the-nose-pizza/api/mcp",
+    "MODEL": "claude-haiku-5-5",
+    "GRAPH_VERSION": "v23.0",
+    // "true" while testing on Meta's test number: testers can send #reset.
+    "TEST_MODE": "true",
+    "NTFY_SERVER": "https://ntfy.sh"
+  },
+  "observability": { "enabled": true }
+}

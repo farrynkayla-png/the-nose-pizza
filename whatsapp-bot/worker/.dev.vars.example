@@ -1,0 +1,7 @@
+# For `npx wrangler dev` on your own computer only. Copy to .dev.vars (never share it).
+META_ACCESS_TOKEN=
+META_APP_SECRET=
+META_VERIFY_TOKEN=
+ANTHROPIC_API_KEY=
+NTFY_TOPIC=
+STOREKIT_WEBHOOK_SECRET=

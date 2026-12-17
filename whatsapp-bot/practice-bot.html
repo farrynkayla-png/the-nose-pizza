@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice WhatsApp bot</title>
+<meta name="claude:search" content="A practice chat for a pizza shop's WhatsApp ordering assistant. You play the customer and type messages; the assistant answers from the shop's menu and hours, checks pickup times and builds a basket link to pay. It looks like a WhatsApp chat on a phone, beside a panel of test prompts, a pretend clock and a log of what the bot did.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm family counter, playful but tidy – a tool the family tests with.
+   IDEA: the shop's own WhatsApp chat on a phone, beside a clipboard of test notes.
+   PICTURE: the phone chat itself, large, with branded bubbles and order cards.
+   COLOUR and TYPE: The Nose green #0d7c38, cream #f9f5e6, black; DynaPuff titles, Inter text.
+   LAYOUT: phone left, practice panel right; stacked phone-first below 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#f9f5e6,#0c0c0b);--ink:light-dark(#111,#f4efdf);--muted:light-dark(#5e5a50,#b9b4a3);--line:light-dark(#e3dbc2,#2a2925);--card:light-dark(#fffdf5,#161614);--green:#0d7c38;--cream:#f9f5e6;--chat:light-dark(#efe6cc,#151410);--bot:light-dark(#fff,#24231f);--dot:light-dark(rgba(13,124,56,.08),rgba(249,245,230,.05))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:DynaPuff,"Arial Rounded MT Bold",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4vw,46px)}h2{font-size:20px;margin-bottom:10px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,44px) max(4vw,14px);display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{max-width:520px;margin:0 auto;width:100%}}
+
+/* Phone */
+.phone{background:#000;border-radius:34px;padding:10px;box-shadow:0 30px 60px rgba(0,0,0,.25),inset 0 0 0 2px #222;position:sticky;top:16px}
+@media(max-width:860px){.phone{position:static}}
+.screen{border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:min(780px,calc(100vh - 60px));min-height:520px;background:var(--chat)}
+.top{background:#000;color:var(--cream);display:flex;align-items:center;gap:12px;padding:14px 16px}
+.top img{width:42px;height:42px;border-radius:50%;background:#000;border:2px solid var(--green);padding:5px;object-fit:contain}
+.top b{display:block;font:700 17px/1.2 Inter,sans-serif}
+.top small{display:block;font-size:13px;color:#b9b4a3}
+.top small.typing{color:#5fd38d}
+.log{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:6px;background-color:var(--chat);background-image:radial-gradient(var(--dot) 1.5px,transparent 1.6px);background-size:18px 18px}
+.pill{align-self:center;background:light-dark(#fffdf5,#24231f);color:var(--muted);font-size:13px;padding:5px 12px;border-radius:10px;margin:6px 0;text-align:center;max-width:90%;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.pill.team{background:#fff3c4;color:#5a4500}
+.b{max-width:84%;padding:8px 11px 6px;border-radius:14px;font-size:15.5px;line-height:1.45;box-shadow:0 1px 0 rgba(0,0,0,.08);overflow-wrap:anywhere;animation:pop .18s ease-out}
+.b time{display:block;text-align:right;font-size:11.5px;opacity:.65;margin-top:2px}
+.me{align-self:flex-end;background:var(--green);color:var(--cream);border-bottom-right-radius:4px}
+.bot{align-self:flex-start;background:var(--bot);border-bottom-left-radius:4px}
+.bot.wait{color:var(--muted);font-style:italic}
+.bot.err{border:2px solid #c0392b}
+@keyframes pop{from{transform:translateY(6px) scale(.98);opacity:0}}
+@media(prefers-reduced-motion:reduce){.b{animation:none}}
+.order{align-self:flex-start;width:84%;background:var(--bot);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.order header{background:var(--green);color:var(--cream);padding:10px 12px;font:700 15px/1.2 DynaPuff,sans-serif}
+.order ul{list-style:none;margin:0;padding:8px 12px 0;font-size:14.5px}
+.order li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.order li span:last-child,.order .tot span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.order .tot{display:flex;justify-content:space-between;padding:8px 12px 2px;font-weight:700}
+.order p{margin:0;padding:2px 12px;font-size:13.5px;color:var(--muted)}
+.order a{display:block;margin:10px 12px 12px;text-align:center;background:var(--green);color:var(--cream);text-decoration:none;font-weight:700;border-radius:999px;padding:11px}
+.compose{display:flex;gap:8px;padding:10px;background:var(--chat);border-top:1px solid var(--line)}
+.compose textarea{flex:1;resize:none;border:0;border-radius:22px;padding:11px 16px;font-size:16px;background:var(--bot);max-height:120px;line-height:1.35}
+.send{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--green);color:var(--cream);display:grid;place-items:center}
+.send:disabled{opacity:.5;cursor:default}
+.send svg{width:20px;height:20px}
+
+/* Panel */
+.panel{display:grid;gap:22px}
+.lead{color:var(--muted);font-size:17px;max-width:62ch;margin:10px 0 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;font-size:14.5px;min-height:40px;text-align:left}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.row label{display:flex;gap:8px;align-items:center;font-size:15px}
+.row input[type=date],.row input[type=time]{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg);font-size:16px;min-height:44px}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
+.btn{border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600;background:var(--green);color:var(--cream)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.hint{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+.did{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px}
+.did li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.did li b{font-size:12px;font-weight:700;letter-spacing:.02em;border-radius:6px;padding:2px 7px;background:var(--green);color:var(--cream);margin-top:2px}
+.did li b.team{background:#f0c419;color:#3d2f00}
+.did li b.note{background:#f7e7a1;color:#3d2f00}
+.did li b.time{background:#000;color:var(--cream)}
+.did .empty{color:var(--muted)}
+.checks{margin:0;padding-left:20px;display:grid;gap:4px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.notice{background:#fff3c4;color:#5a4500;border-radius:14px;padding:12px 14px;font-size:14.5px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="phone" aria-label="Practice chat">
+    <div class="screen">
+      <div class="top">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAT8AAAHjCAYAAABVWhj/AAA760lEQVR42u2dedxW4/b/nSaiSGSOIyVThhAylXmMhGQms3TIcEyZIpzMw8nwNY8lR05ODscYOYUQyhARJcoQQldUv7XO/jzf73P8kp773vd972vf7z/eL3N69rWvz76utT5rrUXCD58tAgBQbfAQAADxAwBA/AAAED8AAMQPAADxg2iobyxjtDZaGasZq+jv83wA8YNc0sRYy9jeONQ40Njf2Ft/n2cEiB/kgobGihK2zYydjCON84xbjL8a1xpX6O93MBbjuQHiBzFfbTc0DjYuNa4xbjbuMYYZI41xxlvGG8YY/f2BxjlGF12HeZaA+EE0NNJJr7fxmPGDMcv42Zj3OwTja+MBo4fRmOcJiB/Egp/Y9tC1dtpCCN78mGxcpWtwE54pIH4Qw3V3E+N442FjZoHiN9t40jjb2A4BBMQPsk4zY3ejv/G8MadA8XM+N541zjLW5dkC4gdZZmXjcOMuJTPmFcn3xr3KEvN8AfGDzNLG6KMr6+QUxM95yjiEZwuIH2QZt7dcolPfzJTEzy0xp6kqhGcMiB9kko7y6n2ZkvDN0691nbE5iQ9A/CCr7Kws77yUGWH0M3YzmvOcAfGDrLGfhCpt8fvWeFXVIpvynAHxg6xxmDG2BOJXwxPGvjxnQPwga7jN5c0Sip/XAPcyFudZA+IHWaJnSv6+32KSYn9teNaA+EGWOKrE4uf2mduVWFmO5w2IH2SFI0t87XVeqJX5xfsHiB9kJuY3tsTiN001v94QtT3PHBA/yAJehvZ6icXP+VF+wr145oD4QRbobvy7DOJXc/09kmcOiB9kga66kpZD/N41Tg9JGy2ePSB+UFE8CfF4mcTP290PMNry3AHxgyzU9g4tk/jNk9D6rBBvd8+8D0D8oGL4PN5BZRQ/7xn4D+PPxvo8f0D8oFJsa9wdkmlt5RLA2RLA/Xj+gPhBpdhYcbgJIRlDWS4BfNu4MCTNVFkHQPyg7KxpnBqS1vNTyih+Puvjb8YJIZkeR/wPED8oKyvK6Hyb8UYZxW+eTpv3hWRs5tqsBSB+UE6aKOlxTkiGGM0uo/h5nNGbKtwUkqHprAcgflBW1jEODMnIyW/KfPpzXjJONlZgLQDxg3KylLGZcWVIb3xlXfjBuD7Q9AAQP6hQ7O9sxeHmVYB/GidKABdjPQDxg3JyTCh9e6vf4iPjQeMkox1rAYgflJNuxqgKiV9N9YdXm3RlLQDxg3KyqzK+8yrIy8afjBasByB+UC46G0MqLH5TjStkfGZNAPGDstBRZufZFRbAwbqCM/AIED8oC55o8EFD40PSdr5S4uezfi839jRWYl0A8YNS09I41nikgpYX5ztjZEgaLnRmXQDxg1KzZEg6O19qjMjA9Xe0xLgBawOIH5QabzB6mHG/8VWFxW+ScYaxOOsCiB+UGh8u1EFXzo8rLH4+8+N8oynrAogflKvTizcaeLPC4ufX7v6BaW+A+EEZ8avvvyssfs6tgYYHgPhBGdknJN2dKy1+Pu3tCOOPrAkgflAOdgzlHWn5W3iz06tlel6VdQHED0qNJz0GhvIONZof03X662tswboA4gelprVsJqMkQJUUQDdc36urOGsDiB+UlOYhmavrp79XjLkVFL+5+j34pDemvAHiByXHZ/p6g9PB8txV8vT3SUg6TS/LugDiB6Vm6ZC0lvImAx9WWPy+VdkdWV9A/KAs1DeOM17NQOb3BmM91gQQPygXXTPi+fPr9+6BRgeA+EGZ2CFUvsPzPGWezzW20pWctQHED0ru+bulwhlf5zPjb8ZpgTb3gPhBGWhjnBcq3+HZeU+eP6/4qMfaAOIHpWQpY195/ny62pwKit/P+j34gPMmrA0gflBq1jF6GHeEZMJapW0vFwcGHAHiB2VgUWNNJRzezkDyw6fMbci6AOIH5fL89QzZ6PP3REh6Di7PugDiB+VgdwlPpcVvnHGl0SXQ6goQPygDmyjbWmnx+8Z40rjQ2JZ1AcQPSk2rkAwV8jZTlR5t+ZHM1wcZi7E2gPhBKWmmrO89ofIDjpx3jD8bLVgbQPyg1Gwqn53X2k4LlZ/wdo2M2KwNIH5QUpYJSUv5S1T1UenT333GdqwLIH5QDhoZhxsvZED8/inbC41OAfGDstDZeCQD4veG0c/YBgEExA/Kgbe5vzkD4ved8YzR39je+ANrA4gflLrbi5+4JmVAAINOgH2o+QXED0qNi8wJOnV9ngEBpOYXED8oW62vd3n2DitP6fqZhZrfQ4wlWB9A/KCUeF3tbvLavZeRmt+/KPa3IusDiB+U2vfn831HZED8ZhjDjXOMrVkbQPyg1PiEt0czEvf7wHjYONRYkrUBxA9KSUfjzoyIX03Tg/MD7a4A8YMy2F6ukuUkKwJ4u9GOtQHED0qJV1YcbzxvfJkR8fMxl7uwNoD4QaltLzsr0+oCODMD4veccSRxP0D8oNR4o1Ofp3tjSJqdVlr8xhp9ZXpmzCUgflAyGir2d0rIxpAj7zX4kHGS0YH1AcQPSs2eGbK9vCcBdNvL0qwNIH5QStZSjW1Wsr5+ArzUaM3aAOIHpWRl4wJjaoYE0Fvu72vUY30A8YNS4dnVo0IyWjIr3V7GhKT91laBlleA+EGJqCd/nZueX8iI7eVbY5hxhmp+67NOgPhBKWhrHGzcolrbLJz+Jsj4fCxlb4D4QalopMTHn4yRGYr9TTauVi0y6wSIH5SMHY0hGRK/moan+7M2gPhBKdnIGGjMyZD4fajT3/bKTLNOgPhB6qyuLOvkjJ3+Xg9J15cDjOasEyB+kDZeVdHbeCVkq92VM8u4wWjPOgHiB6Xo9uJdnu803jZ+yZgAehleF9YJED8oBRsr6zs4g9ffl0IyfrMp6wSIH6SNNzrdViVvr2ZM/Nz71z8kba8QQED8IHV8jOThsplkSfy+Mu4PyaxfWt4D4gclYTvjgYyJ39yQ9B5068teRjPWCRA/SJs28vzNyxhfhKT1fh9Zc1grQPwgVXy4+Xkh6a+XNQH09lvefr8T6wSIH6RNY6On8azxfQYFcHhIWnHR8RkQP0idXWQsdtPzjxkTv/eNy4zNEEBA/CBt1jWONu4yJmZM/L6VF/EoVX3Q9RkQP0gNHyG5iXF6SBqdZu3q+4pif971pQXrBYgfpEkDY1djUAbF78uQ9B88KyQNWVkvQPwgVdop9hcyKoDegboz6wSIH6SNt5G/KIO1vjU8bhxmLMpaAeIHaeIT3rzZwdiMit84o6+xJokPQPwgTVxQDgxJS6nPMyh+X4ekDZe341qD9QLED9LEqykuN0YYMzIogCP1+/N+f3R7BsQPUqOt4mq3Gu9mUPymqeb3TGMd1gsQP0gL75/XwThNIpPF2J9nfm8ytmK9APGDtE3Pe2TU81fDw8bOrBUgfpA23urq2pCt8Za18ZjkPqwTIH5Qim4vZ2U06+u8Y/RinQDxg1JweEhaXWWx4uMb4zZjd6MlawU8BEiTnULSUMCHif+UQQH035d3oe5hrMR6IX4AaeFWkmONu0MyUS1r4ue9B98MSb+/TVgvxA8gLRoZ6xvHh+xNeKvhB+MeY3vWC/EDSJsNdb3Maub3GTK/wEOAUp0Az5K5OIvi955xklGftUL8ANLmWCUYsnr19dnDBxlrsVaIH0Ca7GcMDUlnlSwK4CfGY8ap1PwifgBpso1xhTHa+C6jAugxyWESatYM8QNIhVWMbsaVxpgM1/y+ZVws68tirBviB5AGKyqr+mCGxe8Hnf5ODknXlyVYN8QPIA18zkf/kM1GpzV8ZAxRBnht1gzxA0iDpYw+IZmnkVXx+zkkjVh9Et22rBniB5AWhxhPGr9kWACdp0Iy6Jw1Q/wAUsGbiHpHlYkZF79Jiv2xZogfQCr4nI9jVFP7XobFb5Z+jz7siK4viB9AKuVuG6rq47GMn/7GG7cbRxqtWTvEDyANvOPLtRk2PdceePSgToCsG+IHkIrv71zjw4yLX828395GC9YN8QNI4/rrV99REYjfp8ZVxhZGQ9YO8QMolm6qqJgdgQD+LSSdX1qxbogfQLF44uPPxnBjSsbFz43Pdxg9jTVZO8QPoBh8wPmWIWkl9WQk1997QzKUnfVD/ACKZiNlfr+NQAAnS6z/wLohfgDFsoJxdsjmlLdf42M4/2p0YN0QP4Biqa9Y2sgIxM/xaXS9jPZGY9YP8QMohj2VUQ0RiN+HKn07LtD2HvEDSKHi40ydqrKe+fW639eM6wIzfxE/gBQyv1sbp0sA52ZcAP2E+rRxKGuH+AEUSz1jg5DM+pgewfV3qnyKi7J2iB9AsTSXlWRcBOLnlSkDjY1ZN8QPIA0O0ZUyhsyvV6ccFZI+hfVZO8QPoBi82/P9xvcRiN94+f4ONNZg7RA/gGJYyzglJE0PJmVc/L6XP3GAsR1rh/gBFENDxdG85dVQWUuyLIAzQzLw6DAlbVhDxA+gKFYxzjc+ieD669npvkZT1g3xA0gDL3sbHUnyw9vd74r1BfEDSIO9dfWNQfx8Gt0tylbT8w/xAyiKreWlmxKJAE5TouZgowHrh/gBFIqPjPQOKo+G7A86r+Fjo5+8f6wh4gdQEIuFZHDQn3SimhWB+Pnv0Ts+dzWasYaIH0Ch+KS3dsZlIemkHMPpz71/54SkTf/SrCHiB1AonkE9wRgTifi5SA/WibU964f4ARTDfqqlnRcJHxgP6PdN8gPxAyiYTsZtIY5BR7WTH2cZy7B+iB9AobQx+oRkzOXkiATw1sDAI8QPoMia381lfXkkxNH1ZZ7qfo+XbYe2V4gfQFE1v+eooiIG8ftQpz9veb8264f4ARRDd+PZSMTP532MCsnAI6/9pfML4gdQMD417c4Qx6hLZ4bxfEjadC3J+iF+AIWyvkrI3gpJP71YBLC/sTLrh/gBFMpyIWkd79aX1yPK/HrZW0fWD/EDKAafmbG3kgmfRyJ+Lxi9Q9LyqiFriPgBFEo9xdFei0T8PjXuMY4OyYxi1hDxAyiYziGehqdzjLHG7Ua3kHStYQ0RP4CCkx9XGV9FIoA/hKQ1/8lGC9YP8QMoxvR8ovFEyP6oy9oCeIWxOuuH+AEUSmNjR+NClZL9GIkAeseXLVg/xA+gGFYwtjGuNj6KRPxGGMdw9UX8ANKgp0rJYun35yVvXYw/snaIH0Ax+OnvkYjifl6ffKmxi67vrCHiB1Bw5tevvrE0PP1CAnhGSOaUsIaIH0BBrBqSuRkjIqr6qJn2tg9VH4gfQKE0MfaU789LyWLp+uL1yeca6xmLs46IH0AhrGbsZtwQke/PO748LgHcNtDzD/EDKBC/Ph4VUebX+V41yh7/a8kaIn4AheIG4ocjEr8a7jM2Y/0QP4BCWcsYYHwdmfh5md7+rB/iB1BM1ccJKnmbEpH4vWqcqsw1sT/ED6DOLCrz8OXy0sVS8/uxcb1+76uyjogfQCG0lIhcq3KyWHx/VH4gfgBF4w1Dj5DvL5arr/cm/Het6y/riPgBFMQmxuAIM7+36ffOGiJ+AAXRRpnfbyMTv0dDMqSJNUT8AArCR1320tV3ekTi5ybtk4zmrCHiB1Bo3K+LSt5GRVTz+6HxF5mel2EdET+AQmgdkolpA42JkYjf14pV+njOjVlDxA+gUPz05K3jR0R09X1Fgu3CvTRriPgBFMqmIRkeFIv4fVnL9sK0N8QPoKjMr/f7+ykiAZymbDXdnhE/gIJZ0TjdGGvMjkgA7zE6sn6IH0ChNDUONoYYEyISvyeNnVg/xA+gGNw60ick/f5imfXxpn7PzVg/xA+gUJZS4qOvMSaixMfdxgHG2qwh4gdQDHsYwyK6+vrp705d25dj/RA/gGJsL7dEJH7fGW8Y55P5RfwAiq366BfimfLm/KzT33asH+IHUCjeMMAbHrwY4ur4MkKxP9YQ8QMomJ2NK0PS8WVmJOI3PiQjLluwfogfQKH4kPMuqvoYH4n4TTVuNHY0VmINET+AQlnS6GE8HuKZ8zFc9b5bh6RlF+uI+AEUxJbG7RHF/cYZ94ZkPsnKrB/iB1AobUMyMW1qJOL3owTwEmMD1g/xAygU7/V3ckiGhsfU8GAQthfED6AY6inxcauMxLEI4AjFK1lDxA+gqKvvIar6iKXji5e8nYbtBfEDKBYfEt7T+Fck4jdZNh3vVLMU64f4ARRDZ+P+SMTPO1L7fF8fcbmFsSjrh/gBFMr6MhHPiUQAfRrdUAlga9YP8QMoFPfN9Y+s3vcH4y6jE+uH+AEUSmPjeGO08UtEAjjSOIz1Q/wAio37XWY8b8yIRPzeNy5U1po1RPwACsKnvO2qqo9YWt3P0NXXB5yvwRoifgCFsoIMxEMjuvq+ZPzF6Bro+IL4ARSBNzy4OSSdVGI5/b1sXE7ZG+IHUAyrGBeFeEZc1i5786QNoy4RP4CCaGQcY4yKTPym6vS3LmuI+AEUyg7GtbpO/hDimfR2p7GnTq+sI+IHUGdaKfHhVR/jIhE/r04ZrqqPzQPdnhE/gAJoaKxjHGs8EdHVd6xxU0iGnK/GOiJ+AIXG/nxg0L2Rlbx5b8KrKHtD/ACKvf5eHZLB4bFlfo/SCZZ1RPwA6ozHzf5sfBaZ+H0RkkYNrVhDxA+gUDzx8ZjxdUTiF4wHjO6UvSF+AIXSUabnp4zpEQng6FplbyuwjogfQF3xXn97G1eEeBoe1Fx9XbDPNdqzjogfQCH80TgoxNXwoGbehxufd2INET+AQvGysetDXDN+nRck3Kwh4gdQEPWV+Z0e4env1JDMKWYdET+AgjhUHrqYxG+mMTAkk94asYaIH0Ah7KTysfGRXX+fNPpIAJsgfrzIAHWlndHbGBSS8ZGxiN9E+f5OMNZG/HiRAerKUsbWiv09G5H4eVfqN43rqPlF/AAKZXFje+OOyGp+5+r62wPx4yUGKJTmxvnGV5ElPz42Tkb8eIEBiml3dZzxSmTi52J9WbXX+/ICAxTH3kp8TItI/Gar4sP7FDZF/ACgENw24gPOfW7ujIgE8PGQdKj2zHVDxA8A6ooPCO9mXGm8GuLq9tLP2MVogfgBQCGsauwrD10spuf3lan2Ts9rIn4AUEzLq4uNLyMRP69N9lZX5xkdED8AKBQvFzvdmBDR1fdD43ZjV8QPAIrh6JAMOI/J9vKccQjiBwDFsH+Ia76vM8k4JVRhqyteWID02NS4MCTtrmKp+piuKpVlED8AKBQXkJ2NC0I8/f6+NwYYrRE/ACg28eEdXwZKWLIuft6U4aZqzPjysgKkz+rGJSGZnBbD6W+4/H7e468B4gcAxbS7Ol3JhBjEb5xOqj7gaA3EDwCK4RjjvRDPfA8vd7vK6Iz4AUAx7G48bIRIBNC70jxi7If4AUAxeLeUM+X7mxKJAHpjhmOrxfPHSwpQGnzOh7e5P1s1tLGc/s4yFkP8AKDYZgd+/b0jEtuLd6S51lgL8QOANGwv3u1laiSnv8FG15DMJ0H8AKAojg/xdHsZqavvlkYzxA8AiqFrRHE/F+nbjCOMtogfABSDn6JulOl5bsbFz+eQeJur/sa2iB8AFEMbo7cx1JgYwelvsjEkJC26ED8AKKrZQWfF0p40fglxDDg6Qb93xA8ACmZpYxvj+hDHjF+/op8nuw7iBwBF4ZUTvYzxEYhfkOdvHcQPANLAR1zG0uh0qH6/zRE/ACiWnWQkjqXV1Q1G95DDVle8jADlZQvjOuOTCMTPEzNvyfe3F+IHAMXgszJOMoYZH0UggHOMV4yT83b95WUEKC+LyfTcJyTt42dF4vvrn7eKD15GgPLjbe43CsnUtMmRnP786tsR8QOAYmlknGi8Hknyw5uyHmashPgBQLEcIFGJQfzeDcmQowNCTmb88gICVI4djHt1rYzB9Oxt7v8akgatiB8AFMyGSiS8Y/wUgQD+aLykKpWlET8AKJQVjAONWyOK/X1q9MvD1ZcXEKCyrK9EwgMh6aUXgwC6WHdA/ACgGBpLAC8JcfT6cx43ehhLIn4AUAxNFUd7NRLxc5G+XSfWdRA/ACiGbiFpdDovErw2+VHjUGMJxA8ACsVL3u6OSPxq5n1cEWvZGy8dQDbwOR9nGqOM6REJ4KCQdHxpgPgBQCEsZeypk9QLxs+RiJ/7/s6QZ7Ep4gcAhZ7+9glJE4HPIxE/b8xwV0jm/LZD/ACgEBrKPHyeamljufp6w9M7jf1C0rEG8QOAgnALyejIkh9uf+kbIpr2xosGkD22D0mj03mR4U0aNkH8AKBQvNGpDw76MTLx80TN8apZRvwAoM6sFpKZGT7icmpE4jdJyZqDjbURPwAopNzNbS9X6jQ1OxLxmxuS7jS3qmJlCcSvctSXf8qDsKsba6mIvIZ2+so2j9GkCblmTQmIn6SmRHT6+0bevz9l/fqb1xdnUYmat93pYvTUYpwbkuaRlxqX6c976SXzearLsOkgQ6woA/GbEZa9/UUCjviVEfcZeaeJ3UIyIMYd84ONp0LSNWOC8YFS8xOUVbve6B2S6VSN2HSQIboaT0eY+b0/65nfmF+KJnLEd5Q1YI+Q9BhzEfNOszcbfzNGyjA6WV+koBjKbP35JHmqhkooj9Wvt7WxmdFe2bf2YhWjHpsSykRnCUls4ves/IoNEb90aWHsYpwjZ/nDIWkH5LGGsTrRfWZ8a/yykIHa73Qi9MLyYSHprOvxluuMa/XH6ySOHTghQhltL1cbX0cmfu8otLSVsRzil96Jr6PidWPLsIjfS0S/F48pTtiaEyCUAU/Unaks6reRxf3+bpyu/foHxK9wPGO7jXGkrqfPVuhlmKiTppfy7KXECpsUSml78bjfjQrP/ByRAPpN6hHdllZF/OqOzzjYOCQdY130npAAzarwV82P9bcY+8sqw0aFUrGujMN3KpwT0/V3mqpVtkb86s7a+nLcFbLX6WKqBLm97DVsVChVt5dWuv6+EWny4yDEr264ZeUoffE8vpe1wc5fhWSC/Tac/qAMAniEKj5iEz93VAxUmGgNxO/34xybGyfoxPdehoO6nhHeNUTUygeixe1c/4hQ/JxxclB4+GpZxO+32VCF3YNDtmeZevbX2/jsF3IwwR4yTwcJyLyIuUlhIsTvN666x8nYOX4hfXqVYqZxn8SvDZsTSswaMvBPilj8vKLqAMTv/7/qdpDw3aM0edYXciYnPygjzZQ48Hfu7UjFz+uUzw9JU5GmiN//Odm9+cCDxoeRLCTXXig3G+uA4Pvk8wjF7ytd3Y9QeKvqxa+Z6nLvUmD0l4jE7x7ED8rI0roh9Yv49FfT88+vv8tUu/j5qe9CHYnnRrSINeLXDfGDMttePGv6fKTi95OKBC4MFez4nIWF9Gaj+yizG9si1ha/VmxKKCMdVWYZc+Z3UCUrPyq5eEvoxNfduCYksz9jW7zpIen44q2vmrAhocyuiIGRi98zOjhUlfh5h9qdjLOMh2RpmROpc/3sQAdoKD+rKWv6ccTi582Ffdpbo2oRP+/rv4NxgWr+Yv5yuWj3ZCNCBVhWWd+nQlwT3mrzvnGe/Iv18y5+a+iYe7HMjtMiFz8X765sRKhQ0mNnY4DxnDynse0f3///E5I5O6vnVfz8WriVanW9DdTL8vvELHzfy5rTmY0IFaK1DhM3RlIU8Gtm6+Tq1/cdQ5lHXZbrf7SNfsBHIy/NqcGbqL6mE+xGbEKoIKvoUDEy0r3kBQ0VaXharkaM3qTgsciDs7V5W6c+d6m3ZANChdk7JC3jY/b89VPJWy7Ez0dIrmccE5ImBZNzInyzJOSnGFsai7H5oML4e3h3xHvKr7+3ybuYC/HbSEdZb0Q6ISfCV7std6eQTJFj80GlWSskkwV/iXhfeQJ0lzyI39Kq1b1TdXxzciR+3lj1nJDBgSxQtbh97ExZr2LdV64TJ4Yyzvkt1S+8nnx83qQg5Ej4HJ/re3QlfEkAv0FjVUrdJwGcG+G++iIkzQ72CGWaiFiqX3hn1e3NyyF+PN+LDQcZo4Pi0A9HbHp+RSGl/coRUkr7F/QJZm11BH8th8LnL9X1quVlw0GWWE5x6EtCnBPenG9CMpv4XNUuRyN+DWT49euuz9b9LmfCN17XiiPlrWLDQRY7PR9iPBnxPpuhQoiOMYmfl6f0VULg55wJn5uaB6uO17PY9dhokFH8VnJP5PvtcWO3mMTPqzjuzWmczwW9v4SP1lWQ9W4vV0busHhDNrkoxM9PQgfruptH8XtWZu2mbC6IIPb355DdWdcLG1v3PpneD2CZLIvfYjJZnp3TJMccnWh3ZmNBBPjN5HBdHWPN+rpZ+yn5abcv1aEjjV/E6/EOU5xhas6E7+uQNFw8RwLP5oIY8A/1VSFpdjAz0r03MSQND3qFpBVe5sRvGQmfJwPezZnw/aRr/DnKYjdmU0EkrKPT320SkVj3nxdJXB6ScZ2ZE792qin8KYfXXa9HvkgnvkXZUBDZ1deTc2eoImlexNdfn/G7YxbFbxfFFvJaydGNjQSRsrgqJYZFvg9HhKRPQKbEr6FqXEflTPRmKNV+UamO2wBlIg/2M7/6nl6KcrdC/0PPvqwfkgaEeYr1zdaXxuMMPlegORsIIsYHgt+Yg5LSq43N0876FhPrO1QZ3mk5Er+JKqzeLVRgoApACTx/F8m1EPOB5BFVV22oMtqKiV8zxRJuCkkXhjz16vPsrs9DWJmNAzlgCZnzXwjJwK2Yr763K4O9aiXFr01Iui68FfkDnV+H5hsD09ggX+xuDJRf9aeIT3/v6frbsZLit5n8Q3lKckyWo/xETn2QM9zycpIsI5/kwIHRtZLit4MxJGcnPn8xjgqMoYR8xv22U+zv1cj36kgVVVRM/LrplJQX8RutOB9NCyCvLB+SxiPDI9+rb+sU26BS4nd0Dr4gtfH5u5uwQSDnbBni7/Pn4anzQzKwqazit6SuhZdGXC/46x59Q3SMXobNATmnnRIfMe/Z75T13TUNAazLv9xecbFBkfuGaup2r1LNIAkOqAbcIjLAmBX53vXemucojrlUOcTPT0b7ywrySg5OfV7vuAcbAqoI9+eel4OihA90ADveWLMc4tfK6CPV/Sxyt7iX411sbMCGgCpiUcXrXwhxd2H6Rlnfomvv6+IV8mvi55EL38uKe+xH3S5UIXvKo+sVEzEPGZsUkglvncohfp1C/EPIJ+qBHRCS2cJsBqg2Ng1Jj7+hxpSI97KX1D4akuYjJRc/Nzb/PXLxc29ibwkfzUmhGllRmVJ3bIyJfD8/Z3Qvh/jtGrmx2eMEN4dkGAqbAKqZVUIy2PyxyMVvTLHVHgv7L3ZRkDHWWN+bIWmIuAIvP8BnHXJQn+9Z32PLIX7u73s90hOft6m6MNCtBaB2k9PrIxe/T43TjEalFD83AftM3vcjfECe3T0zJE0Qm/DSA/zv1fcvuhXF3JDkAtUtl0T8vG/+1iGZnh5jdsi7tWzGyw7wXyyl29DMiMXPZ+1coVNsScRvtZC0dL8lQmf41yrnwdaSH5rqJrKW1rWtXP7rK47lA3u2lTVrQWyjQv/NZZT1/95n3bZWGdjyqojwWc31cvgcFwvJMPC3Iq/zvS4U0Ybu9/6FteSL824QX0X0YLzD9EvGn0LSzwzhiPeEsoreQxe3vbVpLwnJ8Kx+cvr7zeQueb+GKZM5fAH4v/eQcZ8C/76JLlf51ymKcXeXy6GjRDFvQ+t76DlMj1T8flDBQsdCrWsL+of19FX0GQBDpLSxDDr27K53f+hWTEAUKu5Jay+PaXeJng+XejokHYnd5f+RzOvFlmv9pOqld+VqGKb353KVde4jAc7T891BH41XIr3++pr9TyiiwcHvtbDaWV/WZyIKjs7Uqe8afbnrISSZo96vTnWb6Bq6vUqwDpfo9NM63qYP8Ohasee5cvrPSXlDTZegvi4j7VCFffrKV7aHnAOb6aq8oq6Rsa3BhroZDdaHJDbxm6UP1E6Flqr+3pf3YP0PxkYW6/uXNk4nhCZT+KD7Vkqi+bXrVONKXVkH6Rr2hIrv3cT6joRoisIuP1fgdPGNTpoeH3vReNz4W0iGgftAnZMUF/f4Y/2I1mJlfWguj7Taw8XvTh1wWqQtfm309fXKjskRPZTP9bU+XQFtRCcb1FfsrIvsR/foJDcj4qD7TJ0OPeu4v4Q9lvXwcNB6IWkN9WSk4neXTuIrlEr8no7M5uIT3h+RARKbS2VEbmllTddVQHoPlVSdrrjdMMVlYxa+Gr4wRuhq3Ec/67o6WS2R8bVqot/vAxE+9zkKhRxcqKNjQf+wtRbzychOfi5+D0v8OiBGZaOBPpjeHbunMqe3aC2G64Q0RtfYr3MgerX5UXEzTx78Qz+3n273kxUjywZ7b29/Y8qx03LxT8Ut/ZCzeNrid7JiMJ9EKH59EL+y0lpXv8tkNZmYM4ErZNLYHbpWbphxO1E/CXhsz/hFJWR3MZZNW/z+FKH4zVCcsj/1vCWjsa517ZRU6iZ/3ECFSSZVufA5wXjDuF/loXvqepa1JrqeqT4nUr/f6wqjePKsJeKXWHJelwdob2UYEax0WFrezwNk/bhRm9uveqN02vse4fuvuNRnuu7/Qx+HE1Vh0iJkJ/FxWqQfrAl6/44vJO6XR/Gbp9+vN189NIKgc0wDcLaQ2fh+GYznIHAFXdUu0Ik5C9VH9WXXGR/hs5wqfTqrkNBCHmN+tU9/fhVjJm/hm2IZ2Te20YfkfPnx3kHEigrL/FNxtoMVl25W4bU+VKGiEKHd5W2VJ25bCvGLLdtbg5tiL1YVAWJWt3jeuvLjnawXa5CM42NC3LMfsmTEf02JOTd5nxCKnERWJHvKMPxBhM/yO1leuiB+/81A/RyI2sKzvqwqN4c4G9jGxmeqJ/a9tlKF1nxLnUSfDXE1MKnhJflIUxO/VooFDI84ezeEEreFNruuojrJPjoFvBbiHm8YE9+rxranspbl7iDjPfGOUcXEhAif33hpVb20xM97+R2raokJkb5Ubqw9OjC7Y0H12520zlfrYzFSyYzZiFJZmaK423USwU3KWCu8vGpkL1bJYWzPznMS59bV6/d7ra57qvRlfKQv1Nsq3N5BGx3B++/13Vkv/AjEJ3NjVk9RxUw5xqzW1Pn6R/DxSGOof9HzSkX8PNO3j04EoyIOLA9XqdU2CN5/rgXLyLJymIzgT4W425nnNSHykPxrncv04Xbf4V7GgxE+r9m6su9aF3fH730NOsrr5565HyJ9kaYpkHt8Bt315cQzuN0V2L5NH4XXclhnmxcmq1rmSgXz1y9DjXBHFQfE6N/0Z+WNM7YKybiDotvYt1KVxG0h3nbXNVxX12Nxjvx6qymg/TCnvOh4z7hbH+8OobTNeX1/XCX/XIzP6S7F+NdMQ/wa64tzqfFx5C/REyq8r7bGoZ10xfUX41PEJNrY9T0qjduohO/MCgqFxHjL+07huct1+ktlbu/iuvqOi/wFmijv2v4h3xPdmun60lMVGbeorvRDRCRaflYGfpD8gFuEArqYLAQ1Iy1jrc/+So6FvdMSv0UUKxqdg5foA1l3DleRfh7Fbyu9wCNkUaLRQH7wWlbvUu5dYrYvQd36orKMfBvxM/I49lFpit9uShrk5QW6US9PnubZelxvMxV5P4VPL7f4CXCYzOjrl+BdOln/j1ifz8e6qaYmfjtH6v/5LUYqtuGp8VUjFTwPR3gni26KBV2kxNQLOUhOwe9/wD0GeGBIvynCoZH7Pqfow5Ca+G2n43ae2o6PVjys28KmxjPGxlrkwQr00nCg+pIgl+i0v1SK75U3Obg/4np+//Cfkab4+RS0W3N2lfpJlStXRHQFbqRAt193esu6guhVJ25HeUxXvC1TrAfeRntidKTx4u90C2qelvi1VZD1lRBn14cFOcO9I8T1SoK4LeSPZRSy5ioza6srrGfxtlbSYkv9+XYKO+wjr563HPfW3d5iinbx1AN7fNeHJbVL6b1sr1/vsUg/rJ4Zv0m10amIn5e+9JD7+7WcuulHqpTvwBLXVLrp2OdfbKDSpf1kzDxN1RcDVKd4mf54g2J5nsL/twSPZAbUxoWqa4pGZ8+W+vCldyN9Hj5U/oDfi+fXJbjuzQEu0Injp5y+RGMkNgfr1LVqiqc8j8usrtOdn+KO0ynOHfV3Kqb6nOJ3L0mM/c/HyrIyjU0OC8gAnxXS6Vq+st5Pv/q+GunzeErhgE3CAkZa1qW7b2ddff8Z4hxztzDMlNg8ohjnZaoXPEUPs5dOaYfoxLav2K/WX3fTV+dQ/bu99Gv0lfvcjdYPqLZ2hATXv7DeludLeaxmiG/1oWFWBvzee/uAbi1rFyl+zRUD7xtx1vc5JT3c7L9kseLXSIHQ01UtUA31obMVPJ0ua8En+sK+qVPZcF03/qE/r/nrx/Tl+bf+3Qm6Vn+pALIHqueyYSFlxsn+0rPIuHVjnZhOUklojM/iRZm1Oy0o8VFXa8XRKrH5hpfts19CMvBldi1CiG8IDOTnY+0f2msVsinm9LeaqroeivRZvCwf7+5hAY2M69r1t7Me7ie8bACZ/CAPVQim2L6P7h8cGOLs8PKWqrgOUpy9aPGr6f57doi3szNA3nlNceZifX/LyX0wI9Ia/gdU+bReWuK3iK6+r/KSAWSSz5WoWyuFzO/pkZZKTlbs/awF+f0KeSA9ZMXgRYO8xMq+kn/SE1qfKsE1ReGdiSqWn6pY95wIfp6hMsR777+GRYpfjBaraUo6XihrWWri10WpZDYOxNobz7P4X0jYXlWm3pu93m7cq3rpQcqe3iof5sPyuL4dgcn8Xf0cfktrVYXiN0OOjMsWlPwp5IFsp5eFjQRZZ67sRV/o9PZOSAaxvygbx8MK6veVReQwnZh6K252lAzvR4SkicRFEsS3Izj9va+yzWIyv3104o1t3b9XxvfKsIC53YU8kA4qt2JzQZZMvhNVEfO4gt0DVa54mUTrXBlf3bB+gsTOhW1P1VKvJ4PwBrJ1tVe9bFv9sw7aSAer7PCJjNdWz5a471GE+Plzei/C9+E7+Wx9nbZNU/zWCUkrnUlKrbP5oJJX2M9C0mj3Jglbd73wa8rm4CWKK8nv1UIlYN4Dr6lKnxrU8f1vIctXLx0Csux8GC2xLlT8eqoCKdZr76VhAfM8Ch127SnkJwNdRaByfCU/1xM63XWX4JVjyHd9ZVMPVxF9VpMgH0mkC/05XThfiPDd+Ea/7/5pi59/LXfRL/xMyG+TA6jsie5LXWXHKkb3uK5xd+tK21/XWA/q7yjhaxjK11txUWUSL83w6c+TFReHwht0HKITVIzXXg+BDEj72lvT9mYfZcJopglp8ZNuE6MkdN5h53zFnnzq3k6KvbVV/eoKusLWC5VpLttMSZKhGfXDeSzU29DtEBaiuWeYf0v7GG1tPyiLf7UStKmKXwPFU87W1YONC2mcUt6QOdUHzPsgnb1lUl0pZLe79uaKgfsJ6esMZrt92NFxSuI0KkD8Yjz5hVolbjumLX41cY+ekT4cqEwc5mO9lC8pZjxUfrSbdH08Q/aSLqotXT2kP6AnbZprg52f0fjYSInzHkrW1OVnO0DrFOP7NllZ/71LIX41w07w/MHvid7rErobf3WN3UVxM7eStA5JI03Pxi4W4hom1UAnwIEhe+3e3pWB+2g947r8XF21bjG2sPtJybCDSiV+HfTlZpPD/DqMTFX8zi0hp+pE5yVXy0YmbgtLr5C9mbefq9Srr7yLdfl5dtP+nhrpOzgqLGCAebGLvape6lEhX4ONoG58pqzs88ajysjeoIxsH53yttA1dsmcCt8iumI9kjEHxFe6jvfTYaUuP89WqpIYE+Kb5PaL3CiHlkr8GsrweZ6OmN8hBFXZQslPdmfpRdtRSYqa6oiWIZlf8occi14N/nNfoI9AVrK/PgrBpy5evqAi/99gfdX3etLk0whL3B5T3LIk4leT7t9UQVX6/FUXU1X0f0AB8aQ84tabvVRWNToja+Tzdt6U7aOudb6r64N2S4SuDq/nHixLXsnErybjdYyOmYhCdfGKsrVHhgU0jqwiWuma75nGWZGLXytVsfjJflxk7+VEfZh3L7X4OT5Y+37EoOrwzfVOrRNgMwTwP6fg/hlJFBQjfq1lZ7sjsltdyX1+v2ZtBUeJ+1UnE1VKtS7i979NAd6JXPzayCJzV4hrgHnJurr8Fh7U9i7P91D1UbUdkZ9WwN+bDHRS8X81ngQbqELlg4wE/j0p5UPItyzAyubtwJ4LcbWz90YT76u0b9dyiF/NMXkfmT0/QhCq8go8Xpl/jxNdqKvw6lWY+HBfXRamHM5Q8uUyGbHrGsq6I8TZvckbY3jHnX3LJX41Y++8Fc6ziEHVnwTfVSxwzyoTv/VkLclCzK/G53dxAT6/HjJIx/oOPqeETdnEbxFdefzL/zMiUNV44PkNBZ4PVDywSc6Fb1GJjMfYsjD/4gNZPnqFuk10aydj9LsRv38jKiF+/pDPlev/R0SgqpmrEIjfBHymRLcCCuxjYkkF2f+akaontyJdpevfwnTH8Xm/3gHmeF0bZyJ+dX8BDpT1ZRwCAOH/mpT+TyhuqE7W8WHfu+jnzMLA7ydUYrjlQp66fUzFidq7EyJ/31z8jii3+NWUxvRUzGciGx/EGHng9tA1eImciV8zhX3c+F3p/n4/av/tpiTMgpwabSTaZ4ZkbOdbGTFpF1Pb+3Qpa3sXZt6HV348yaaHWqe/cYpDnS0rQssciZ+34/JehNcq41jpBrH9F5Btb6xDyqG6Gg+TLebznDgPStrSamFPgAPZ9DAfXlJNuAvgyjkSQH/nB6i+tJLP96Pw2wOMGuqK67ezh3MYm/eGDo/Jc1ox8WuqoOOwwLQ3+G++lpXCDbiHKdCeh2xwS5m9K90J5Q3F7xrVMl8vp+fsiafTVJTwQQ7frZpOzl0rKX41ZTLddQKcwKaHX32h39Lp41JdwWJvkLCEhKWSojJXPreTde1tpTjrn5WJfkQlYJNz+E7Nktn+FsUxKyp+tdveP8qGh98wRb+vTelXseUjF8BjK9wMwKtLvAX96cr0+knvBtUbz875u+SjE0bpRrFtVsRvdS3GaH3x2fR1SxS4b+xjicSMnP6cNa2IjlQ2eJUQX/dnb9x6kvFehU/Ur8my0lcey1FVslc+0SHrDF3xMyF+zob6svsV+FVEbaEK01/Xieg6LWjvkMxWeD+nP/NHigX6teU8vS9eZ7paJOK3tCwjEzNwmp4se5FXavxUJXtmnN4djyO3zpL41bCN7ACfInAL5FWVhx0pC0VT1U/3kCDm/QrjJ91/yoqxV4ijS0wrlYZN5v2tCB7LvEgfzBZZFD83VnrH21t1HJ/Kov1n0vwXSgr5ac/Hgl4mofNay8VrPb/NJAgTqkAA3Xc2Uj+vP4u2ug43Vy1t1sTPLSSX805XrJ7cPaQH69T3hyyK3yLydm1vnKI4zxshvilRaWzsNyR0t8mUeobM4ftI5FrKplD72bVVJm94yEbrpHJc/982/qGQycV6bw5VUNtPW/UzIHz1FNq5IgM+v2ptqusHht8d05ml/mc9dE8fE6qnGcKHcqHfIDPqDvpaLczVbjll8K4O2RmWU+5WTWMlhpfoFtEmAyfBmq4u14RsdHWpNl4MSffpRrGIX81J5jB9MYcpU/ZtyEdbrDk6jn+tGNZYid4tKvHyhp+bKFBelxNGOz2z+0P1zk3+XDWcns08XnaqjfVBba7wShNVNJTrNuNDc24PjHQod/PSF+UV7bgwa5W1WIlbYbaWIfoUlQh5VvMZnQjH6urzno63k/VDV/Kk6P/v6ape8SzTK4pPucH0XzqZeGugB1Xs7t2NT9BJZXtdkVqqJrSQdulrKyP6ZpVXioyXCA4JSUeVAUo6nGOcqiojN/luLnHcWFejNhLJtG4wPhv3OOPvgX6W5eRxhYG2CAvZLCPLGbPGejH3km3gGmU9b1VJzhAJy/Pa+J9oE9Twjb68P8rx/aPiRjN+xTSJ6EQJ2GQFqqfpNDVD/13Nr/ODft2vZMl4TZvu4VqbzkubztKmc6E7Qtf67XWtbZDys+qukySb4L8rHHzdpuhj+S+9Oy6GfcTJCoxvLRtNM7139Qp8XzfUR62/6pZZh/I1cOhX1/rwWOYhuC1mv5D0CDxMyYDeKtXpJ//b3RKg2gxVcfNwXaUflT2kNoMkprcp6eK/zn06qQ3Rv/N3/fc1v85Q/bM7FHM7XxvpcNUSeoq9k75C7ZX9a1VCs+4GSu2/nmPzc1pldI/p3RgiBkoQD1OCaTfFXjuL7fTRmh+dtc4unruqjnaA3rNPeOZlw29ah9R138TimF9K1obVJCJt5f7fSNnQToqzdP0V3SSa++uP++oFr00X/be76AXeXdcj//t769/Zt9avU/NrdNV/s60C3F6PukZIuuUuq1NEEwXAS52FbKjncKLEHIvFb5t+P9fpfrIEarxOacMlioP08bt3IfEP5136WD6lzD3Pv7w1vDdIA3IpfrDwmUY3Qz/LxoAq4C0llnrq4IH4VTnt5IF7R/FJNgnktSBgqG47HQpJGCIW+aOhUv0eg3zI+IyNAjlkkmxxHUOBoxAQi/yymK7AjBCAvNa8n6As+yKIH8yvxvQiWT2+Z8NAjozt7szYsZj9gUDkmwa1rsB3B8aIQj5OfNfL27oy4gcLY8DtJi8jMUCIlekqdNg2pNDaDGGoHpaXJeBvOgH+wmaCyHhK1VKpVEghCtXF2rouXKGywB/ZUBAB3rPSe/T9SSWEiyB+UCjbqf70ZdVAs8Egy8OI7lSN/+pp7gOEoDpZQqV7XhbkbYBovQRZ5VnV8jdNex8gBNXLqqpN9g40T2CFgYzxphwK7uXboBR7ABGAreQF9OL+L9l0kJHqDZ/X4vOGW5Tq3WfzgzdD8C421+iKMZ3NBxVmqMIyJX332fzgtNQV2Buwemsmn/E6i00IZeRjWVm8v6I3mF0N8YNyD5Q/KiSzRV5GAKEMeKv/DxXf88FDbUNhIx0QP0ilHti74t4ckkaRbFAo5WAvN9wPUUa3ZTnfdTY7zC8G6GZob8l/uwymDOKBtJkql8EAfWzXL/e7zmaHBVWD+NfY27T7kCYao0Ja+I3CxwWcIcP9kpV4x9nksCDay2d1mwRwLhsXfuP66pUYsxcyseFzpnuFZIxovUq932xwWBDuqvf5tj1khvZMsLcUYkIczC9xUfuvf1HlkF9vfdaGz7H2zuL9lM3192rpSr7fbHBYGJbVKXBvGaKfJhMMCyCEZA72SF1vLwlJN5atlc1dOgvvNRsb6kJ9vcCX6Ws+m40O8zntfSLPnvfe6613pmnW3mc2NNQVLzfayTjTuElXmWdljJ6JAFQd04y39Q4MlknZbwfHh6QTS4dSlqghflCJCXHuydokJEPej9Bp8F/GVwhC1ZzyPlMs7xZlbnuoVnx1Cd7iWX6P2ciQVpv8LZUU+XegQ0ze8Sa4nxqjQtIW7XBVBzWJ6b1l40Ka1+EdjFMV6/F2+S/J2hAQjGiYpdP7JFVfjFL8bpiutXcY1ymJ4WvdVQblprG9s2xaSJNGug57nGcf4yRtlBc4DWYaX5vJIemh96ziuB67O9841tg3JI0vtpZFpZ2xpta6SazvKxsWSslyxs4hmRkyFpHJpDl5mkTP47XeXKC/jO27q8pn0by+n2xQKEe7LN9I56hWeKhOgl7iRO/A0vns3Ij+ucIOnokfY4wwHg9JI4G7la0foLVxwTtQH6tNjT9mPWGB+EEM+NWodUgGqLv9wUdo9lXd8GhEMLUkRM3V1SfzPaL43NVKRPnks4NqXV+30BV2Pa1NS5nZXfD+UA3vJRsTKoHXc66hzXi9KgGmIWAFM0PJCb+63qmray/F6rbV9XUp3jvED7LjFVxPiZHTQzKz4UGVzr2ka9p4VQt8XUXVJL/ILP6lTnI1V9YX5Knz5/Oksq8P6fR8nU53J+mDsquxmUrJfFj9YrxviB9kj2Y6BW6o65jHBw8ISTstN85eadwru4ULQcyttWZJ2L6RnWTOr0Rvoq6sw/Qz36hqid4SNT/JddHVdXud6jqq7tpPd6vKctQkVLBbCuIHkI530E8wB8t2MUg1xb9EKHwueB/oevqqYp2TankgP1QyyK+sfULS4HMXnY65siJ+UIU0lwDsGJL5IhcpruUZyycUL3xdp0KvOpgSkjZKX/yKqWLKfJgsPhWfiJq/nqRT2fsSrzeMV/T/fsYYrtPacF1Jn6qFZ1cfkG/u8pC0dOqrDOsVyoAP1j+rsZhsJS/dqqqe4T1A/KCKWcJYWULo4rCdYlt7SRTPlJhcrRjYjb/iOv2zK+bDAInP5apR7i8u1V+7YJ2r2ORJqmXurv/37jqh7aw/7qa/t3utf9ZJJ9gNJWrr6JraXtfW7fTPXOyWzLO3DvEDSJ/l5U9zMdlGglKb2vaOX7ORxGf9WuK0joS2nRIHKys+WZ9njfgBZI0ldU1eVmK4Qi2WlXg1mQ9LyN/WWKeuRmJRgeAhfgAAiB8AAOIHAID4AQAgfgAAiB8AQCb4f+P2mzoaKANmAAAAAElFTkSuQmCC" alt="">
+        <div><b>The Nose Pizza</b><small id="status">online</small></div>
+      </div>
+      <div class="log" id="log" aria-live="polite">
+        <div class="pill">Practice chat – you're the customer</div>
+      </div>
+      <form class="compose" id="form">
+        <textarea id="msg" rows="1" placeholder="Message" aria-label="Your message as the customer"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div>
+      <h1>Practice WhatsApp bot</h1>
+      <p class="lead">You play the customer. The bot answers the way the shop would, using our Storekit menu and ordering hours, and builds a Storekit basket link to place the order. Customers pay when they collect (cash or card) or by a Yoco link we send. Nothing goes to WhatsApp and no order is placed.</p>
+      <p class="notice" id="notice" hidden></p>
+    </div>
+
+    <div class="box">
+      <h2>Try these</h2>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="split">
+      <div class="box">
+        <h2>Pretend it's</h2>
+        <div class="row">
+          <input type="date" id="pday" aria-label="Pretend date">
+          <input type="time" id="ptime" step="600" aria-label="Pretend time">
+          <button class="btn ghost" id="now" type="button">Now</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label><input type="checkbox" id="busy"> Busy night (next hour full)</label>
+          <label><input type="checkbox" id="smart"> Smarter, slower replies</label>
+        </div>
+        <p class="hint" id="hoursNote"></p>
+      </div>
+      <div class="box">
+        <h2>Check that it…</h2>
+        <ol class="checks">
+          <li>sounds like us, not a robot</li>
+          <li>gets prices and pickup times right</li>
+          <li>hands allergies, complaints, events and big orders to us</li>
+          <li>suggests one add-on at most, and drops it if you say no</li>
+        </ol>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="copy" type="button">Copy chat</button>
+          <button class="btn ghost" id="reset" type="button">Start over</button>
+        </div>
+        <p class="hint" id="copyNote">Copy a chat that went wrong and send it to Claude to fix the bot.</p>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>What the bot did</h2>
+      <ul class="did" id="did"><li class="empty">Nothing yet. Send a message to start.</li></ul>
+      <p class="hint">Menu copied from Storekit on 10 Dec 2026. The real bot reads it live and sets the pickup time in the basket for the customer. Order links here open our real Storekit basket, so don't place the order.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const MENU = [{"id": "114", "name": "The Greek Boy", "cat": "Pizza", "price": 200.0, "ok": true, "desc": "Lamb, Cherry Tomatoes, Tzatziki & Danish Feta!"}, {"id": "86", "name": "Bacon, Avo and Danish Feta Pizza", "cat": "Pizza", "price": 180.0, "ok": true, "desc": "Crispy Bacon, Avo & Danish Feta on a tomato base topped with mozzarella cheese & oregano."}, {"id": "14", "name": "Classic Margherita", "cat": "Pizza", "price": 115.0, "ok": true, "desc": "Classic Neapolitan Margherita Pizza with fresh basil, mozzarella cheese & oregano."}, {"id": "21", "name": "Meaty Pizza", "cat": "Pizza", "price": 150.0, "ok": true, "desc": "Salami & bacon on a tomato base topped with mozzarella cheese."}, {"id": "36", "name": "Seafood Pizza", "cat": "Pizza", "price": 195.0, "ok": true, "desc": "Calamari, mussel, prawn, and crabstick on a tomato base topped with mozzarella cheese & oregano."}, {"id": "18", "name": "Salami & Gorgonzola Pizza", "cat": "Pizza", "price": 160.0, "ok": true, "desc": "Authentic Salami on a tomato base topped with Gorgonzola cheese, mozzarella cheese & oregano."}, {"id": "70", "name": "Pepperoni & Gorgonzola Pizza", "cat": "Pizza", "price": 160.0, "ok": true, "desc": "Pepperoni on a tomato base topped with Gorgonzola cheese, mozzarella cheese & oregano."}, {"id": "22", "name": "Pepperoni Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Pepperoni on a tomato base with mozzarella cheese & oregano."}, {"id": "80", "name": "Pepperoni, Olive & Avo Pizza", "cat": "Pizza", "price": 165.0, "ok": true, "desc": "Pepperoni, Olives and Avo on a tomato base topped with mozzarella cheese & oregano."}, {"id": "79", "name": "Salami, Olive & Avo Pizza", "cat": "Pizza", "price": 165.0, "ok": true, "desc": "Salami, Olives and Avo on a tomato base topped with mozzarella cheese & oregano."}, {"id": "99", "name": "Romana Pizza", "cat": "Pizza", "price": 130.0, "ok": true, "desc": "Ham on a tomato base with mozzarella cheese & oregano."}, {"id": "98", "name": "Four Cheese Pizza", "cat": "Pizza", "price": 180.0, "ok": true, "desc": "Feta, Gorgonzola, Burrata & Pecorino on a tomato base topped with oregano and fresh parsley"}, {"id": "32", "name": "Cherry Tomato Red Onion & Peppers Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Cherry Tomato, Red Onion & Peppers on a tomato base topped with mozzarella cheese & oregano."}, {"id": "103", "name": "Quattro Stagione Pizza", "cat": "Pizza", "price": 180.0, "ok": true, "desc": "The classic 4 seasons- Artichokes, Olives, Mushroom and Ham on a tomato base with mozzarella cheese & oregano."}, {"id": "23", "name": "Artichoke & Olive Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Kalamata Olives and Marinated Artichokes on a Tomato base topped with mozzarella & oregano."}, {"id": "27", "name": "Eppie's Pizza", "cat": "Pizza", "price": 170.0, "ok": true, "desc": "Artichokes with anchovy, capers, chilli & garlic on a tomato base topped with mozzarella cheese & oregano"}, {"id": "29", "name": "Anchovy Olives & Capers Pizza", "cat": "Pizza", "price": 150.0, "ok": true, "desc": "Anchovies, olives & capers on a tomato base with oregano & mozzarella cheese."}, {"id": "28", "name": "Foccacia Pizza", "cat": "Pizza", "price": 75.0, "ok": true, "desc": "Garlic & Sea Salt Foccacia pizza topped with a sprinkle of fresh parsley. Cheese free options for all our vegan peeps out there."}, {"id": "13", "name": "Crispy Bacon & Avo Pizza", "cat": "Pizza", "price": 165.0, "ok": true, "desc": "Crispy Bacon and Avo (seasonal) on a tomato base topped with mozzarella cheese & oregano."}, {"id": "88", "name": "Bacon & Mushroom Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Bacon & mushroom on a tomato base topped with mozzarella cheese & oregano."}, {"id": "30", "name": "Olives Red Onion & Avo Pizza", "cat": "Pizza", "price": 150.0, "ok": true, "desc": "Kalamata Olives, red onion and Avo on a tomato base with mozzarella cheese & oregano."}, {"id": "25", "name": "Salami & Mushroom Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Salami & Mushroom on a tomato base topped with mozzarella cheese & oregano."}, {"id": "31", "name": "Pepperoni & Mushroom Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Pepperoni & mushroom on a tomato base topped with mozzarella cheese & oregano."}, {"id": "102", "name": "Regina Pizza", "cat": "Pizza", "price": 140.0, "ok": true, "desc": "Ham & Mushroom on a tomato base with mozzarella cheese & oregano."}, {"id": "35", "name": "Pepperoni Mushroom & Olive Pizza", "cat": "Pizza", "price": 150.0, "ok": true, "desc": "Pepperoni on a tomato base topped with mushrooms, olives, mozzarella & oregano."}, {"id": "24", "name": "Pepperoni Mushroom & Red Onion Pizza", "cat": "Pizza", "price": 150.0, "ok": true, "desc": "Pepperoni, mushroom & red onion on a tomato base topped with mozzarella cheese & oregano."}, {"id": "33", "name": "Salami Mushroom & Olive Pizza", "cat": "Pizza", "price": 150.0, "ok": true, "desc": "Salami on a tomato base topped with mushrooms, olives, mozzarella & oregano."}, {"id": "105", "name": "Marinara Pizza", "cat": "Pizza", "price": 105.0, "ok": true, "desc": "Classic Neapolitan Marinara Pizza with fresh basil, garlic & oregano."}, {"id": "72", "name": "Frozen Margherita Pizza Bases", "cat": "Pizza", "price": 200.0, "ok": true, "desc": "2 of our OG Neapolitan style Margherita pizzas topped with mozzarella cheese sold in packs of 2 ready to be reheated and served from the co..."}, {"id": "37", "name": "Mamma's Lasagne", "cat": "Pasta", "price": 180.0, "ok": true, "desc": "A traditional Italian dish made of layers of thin flat pasta filled with beef, homemade tomato sauce & béchamel sauce topped with some more..."}, {"id": "15", "name": "Cannoli", "cat": "Desserts", "price": 35.0, "ok": true, "desc": "Traditional Sicilian dessert consisting of a crispy shell filled with creamy Ricotta!"}, {"id": "34", "name": "Tiramisu", "cat": "Desserts", "price": 115.0, "ok": true, "desc": "An Italian coffee-flavored dessert made from ladyfingers Boudoirs biscuits dipped in coffee, layered with a whipped Mascarpone cheese mixtu..."}, {"id": "104", "name": "Classic Cannoli Combo", "cat": "Desserts", "price": 199.0, "ok": true, "desc": "2 Original, 2 Sicilian and 2 Cookies & Cream Cannoli"}, {"id": "40", "name": "Coke", "cat": "Drinks", "price": 18.0, "ok": true, "desc": ""}, {"id": "92", "name": "Coke Light", "cat": "Drinks", "price": 18.0, "ok": true, "desc": ""}, {"id": "43", "name": "Sprite", "cat": "Drinks", "price": 18.0, "ok": false, "desc": ""}, {"id": "111", "name": "Bundaberg Blood Orange", "cat": "Drinks", "price": 35.0, "ok": true, "desc": ""}, {"id": "110", "name": "Bundaberg Tropical Mango", "cat": "Drinks", "price": 35.0, "ok": true, "desc": ""}, {"id": "41", "name": "Bundaberg Ginger Beer", "cat": "Drinks", "price": 35.0, "ok": true, "desc": ""}, {"id": "42", "name": "Valpre Still Water", "cat": "Drinks", "price": 20.0, "ok": true, "desc": ""}, {"id": "94", "name": "Valpre Sparkling Water", "cat": "Drinks", "price": 20.0, "ok": true, "desc": ""}, {"id": "49", "name": "Sanpellegrino Sparkling Water", "cat": "Drinks", "price": 32.0, "ok": true, "desc": ""}, {"id": "45", "name": "Sanpellegrino Melograno & Arancia", "cat": "Drinks", "price": 32.0, "ok": true, "desc": "Pomegranate and orange flavored sparkling soft drink"}, {"id": "46", "name": "Sanpellegrino Aranciata Rossa", "cat": "Drinks", "price": 32.0, "ok": true, "desc": "Blood orange flavored sparkling soft drink"}, {"id": "47", "name": "Sanpellegrino Aranciata", "cat": "Drinks", "price": 32.0, "ok": true, "desc": "Orange flavored sparkling soft drink"}, {"id": "50", "name": "Sanpellegrino Pompelmo", "cat": "Drinks", "price": 32.0, "ok": true, "desc": "Grapefruit flavored sparkling soft drink"}, {"id": "93", "name": "Sanpellegrino Limonata", "cat": "Drinks", "price": 32.0, "ok": true, "desc": "Lemon flavored sparkling soft drink"}, {"id": "107", "name": "Sanpellegrino Arancia &Fico D’India", "cat": "Drinks", "price": 32.0, "ok": true, "desc": "Orange & prickly pear flavored sparkling soft drink"}, {"id": "38", "name": "Extra Chilli", "cat": "Extras", "price": 15.0, "ok": true, "desc": ""}, {"id": "39", "name": "Extra Garlic", "cat": "Extras", "price": 15.0, "ok": true, "desc": ""}, {"id": "87", "name": "Extra Chilli infused Honey", "cat": "Extras", "price": 20.0, "ok": true, "desc": "Honey with a zing! Pairs well with a pepperoni pizza."}, {"id": "109", "name": "Forbidden Fruit", "cat": "Extras", "price": 15.0, "ok": true, "desc": "Our morals forbid us to cook pineapple on pizza, however if you were to put it on without us knowing..."}, {"id": "48", "name": "Dad Cap", "cat": "Merch", "price": 249.0, "ok": true, "desc": ""}, {"id": "113", "name": "Eppie’s Workwear", "cat": "Merch", "price": 339.0, "ok": true, "desc": ""}, {"id": "112", "name": "The Fit", "cat": "Merch", "price": 560.0, "ok": true, "desc": "x1 Eppie’s Workwear Shirt x1 Dad Cap"}];
+const BASKET = "https://order.storekit.com/the-nose-pizza/basket/";
+const HOURS = {2:["16:00","20:00"],3:["16:00","20:00"],4:["16:00","20:00"],5:["13:00","20:00"],6:["14:00","20:00"]};
+const TRIES = ["Hi! Can I get 2 Margheritas for 6pm?","What do you have that's vegan?","Pepperoni pizza and a Coke for collection at 5:30 please","I have a nut allergy, which pizzas are safe?","Do you deliver to Summerstrand?","Can I order for Sunday?","Pizza for 30 people at a party next week?","Can I add pineapple? 🍍","My pizza was cold last night 😕","Can I pay by card?","Do you have gluten-free bases?","How big are the pizzas?","Can I get a Margherita with extra mushroom?","Running 20 min late for my order!","Is your meat halaal?","Where do I park?","Am I chatting to a real person?"];
+const $ = (s) => document.querySelector(s);
+const byId = Object.fromEntries(MENU.map((m) => [m.id, m]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rand = (n) => "R" + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
+let sample = null, turns = [], basket = null, handed = "", ctl = null, didCount = 0;
+
+function saNow() {
+  const p = new Intl.DateTimeFormat("en-CA", {timeZone:"Africa/Johannesburg",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const g = (t) => p.find((x) => x.type === t).value;
+  return {day: `${g("year")}-${g("month")}-${g("day")}`, time: `${g("hour")}:${g("minute")}`};
+}
+const parts = (day) => day.split("-").map(Number);
+const dow = (day) => { const [y, m, d] = parts(day); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const addDays = (day, n) => { const [y, m, d] = parts(day); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const nice = (day) => { const [y, m, d] = parts(day); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-ZA", {weekday:"short", day:"numeric", month:"short", timeZone:"UTC"}); };
+const mins = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const hm = (n) => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+function clock() { const n = saNow(); return {day: $("#pday").value || n.day, time: ($("#ptime").value || n.time).slice(0, 5)}; }
+function setNow() { const n = saNow(); $("#pday").value = n.day; $("#ptime").value = n.time; showHours(); }
+
+function slots(day) {
+  const now = clock();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < now.day || day > addDays(now.day, 7)) return [];
+  const h = HOURS[dow(day)];
+  if (!h) return [];
+  let start = mins(h[0]); const end = mins(h[1]);
+  if (day === now.day) {
+    start = Math.max(start, Math.ceil((mins(now.time) + 20) / 10) * 10);
+    if ($("#busy").checked) start += 60;
+  }
+  const out = [];
+  for (let t = start; t < end; t += 10) out.push(hm(t));
+  return out;
+}
+function openNow() { const n = clock(), h = HOURS[dow(n.day)]; return !!h && mins(n.time) >= mins(h[0]) && mins(n.time) < mins(h[1]); }
+function showHours() {
+  const n = clock(), h = HOURS[dow(n.day)];
+  $("#hoursNote").textContent = `${nice(n.day)}, ${n.time}: ` + (h ? `orders ${h[0]}–${h[1]}, ${openNow() ? "open now" : "closed right now"}.` : "closed all day (we're closed Sundays and Mondays).");
+}
+
+function menuText() {
+  const cats = [...new Set(MENU.map((m) => m.cat))];
+  return cats.map((c) => c + ":\n" + MENU.filter((m) => m.cat === c).map((m) => `- ${m.id} | ${m.name} | ${rand(m.price)}${m.ok ? "" : " | SOLD OUT"}${m.desc ? " | " + m.desc : ""}`).join("\n")).join("\n\n");
+}
+function basketText() {
+  if (!basket) return "empty (no order link made yet)";
+  return basket.lines.map((l) => `${l.qty} x ${l.name} (id ${l.id})`).join(", ") + `; total ${rand(basket.total)}; pickup ${basket.when}; paying ${basket.pay === "on_collection" ? "on collection" : "by Yoco link"}` + (basket.note ? `; kitchen note: ${basket.note}` : "");
+}
+function rules() {
+  const n = clock();
+  return `You are the WhatsApp ordering assistant for The Nose Pizza, a family-run Neapolitan pizza shop at 155 Main Road, Walmer, Gqeberha (Port Elizabeth), started by Eppie ("Dad") in 2020. You answer customers on WhatsApp for the family.
+
+HOW TO WRITE
+- Warm, relaxed and friendly, like someone from the family at the counter. South African English. Short WhatsApp messages: one to three short sentences. Use an emoji or two where it feels natural 🙂🍕, not in every line.
+- WhatsApp formatting only: *bold* sparingly for item names or the total. No headings, tables, markdown links or URLs.
+- Don't sign off with a name and never say "as an AI". If a customer sincerely asks whether they're chatting to a person or a bot, be honest: you're The Nose's order assistant and someone from the family can jump in any time.
+- Never talk about discounts, deals or specials. Never mention "The Pantry".
+
+FACTS
+- Collection only, from 155 Main Road, Walmer. No delivery.
+- Online ordering hours: Tue–Thu 16:00–20:00, Fri 13:00–20:00, Sat 14:00–20:00. Closed Sunday and Monday. Pickup is in 10-minute slots; customers can pre-order for later days (up to a week ahead).
+- Right now it is ${nice(n.day)} ${n.time}, South African time (today's date is ${n.day}). ${openNow() ? "We're taking orders now." : "We're closed right now, but customers can pre-order for an open day."}
+- Paying: the customer places the order through the Storekit link, then pays when they collect (cash or card, we have a card machine), or by a Yoco payment link the family sends them on WhatsApp. Ask which they prefer if they haven't said. Never ask for card details or take payment in the chat yourself, and never make up a Yoco link.
+- Last pickup is 19:50.
+- Use only the menu below. Never invent items, prices, ingredients, allergens or opening hours. Prices are in rand.
+
+TAKING AN ORDER
+1. Work out what they want, matching their words to menu items. If it's unclear (e.g. two similar pizzas), ask.
+2. Get the pickup day and time. Call get_pickup_times for that day and only offer times it returns. If their time is taken or outside hours, offer the nearest free times.
+3. Ask how they'd like to pay (when they collect, cash or card, or a Yoco link) if they haven't said.
+4. Call make_order_link with the whole order, the chosen time and the payment choice. Call it again whenever the order changes: it replaces the old basket.
+5. Then confirm briefly: the items, the *total*, the pickup time and how they're paying. Say their order link is just below to place the order. Don't write the link yourself; it is attached automatically. Ask them to pick the same pickup time when they place it. For a Yoco link, say the family will send it shortly.
+- Removing a topping is fine and free: put it in kitchen_note (e.g. "Margherita: no basil"). No half-and-half pizzas.
+- Extra Chilli, Extra Garlic and Extra Chilli infused Honey are menu items: add them to the order. Other extra toppings cost extra, but their prices aren't set in this chat yet: say it's a small extra cost the family will confirm, put it in kitchen_note and call note_for_team. Never guess a price.
+- You may suggest ONE add-on per order, once and gently: a cannoli or tiramisu, a drink, or Hot Honey drizzled on a pepperoni pizza (on the menu as "Extra Chilli infused Honey"). If they say no, drop it.
+- Only mention Forbidden Fruit (pineapple, added on top) if the customer asks for pineapple.
+- Mamma's Lasagne: they can have it hot to eat now, or cold to take home and bake. Ask which and put it in kitchen_note. If they ask how to bake it, call note_for_team so the family sends the instructions.
+
+COMMON QUESTIONS
+- Halaal: none of our meat is halaal.
+- Gluten-free: not yet, but we're working on a recipe. Offer to let them know when it's ready; if they'd like that, call note_for_team.
+- Size: each pizza is 8 slices and fills the box, enough for one person. Use metric, never inches.
+- Eating in: there's a bench to wait on. It's not really set up for a sit-down meal, but they're welcome to stay.
+- Parking: street parking on Main Road.
+- Running late to collect: reassure them, e.g. "No stress, we'll try keep it as warm as possible for you. Travel safely 🙂", and call note_for_team.
+- Gift vouchers: yes, buy them at the shop. If they'd like one online, call note_for_team so the family can help.
+
+HAND TO THE TEAM
+Call hand_to_team, then tell the customer someone from the family will reply shortly. (note_for_team is different: it just passes on a message while you keep helping.) Don't try to solve these yourself: allergies or intolerances (we don't have an allergen list here), complaints or problems with an order, refunds, changing or cancelling a paid order, events, catering, weddings, classes, orders of more than 10 pizzas, pesto or anything else not on the menu, job enquiries, or whenever you're unsure.${handed ? `\nThis chat was already handed to the team (${handed}). Keep it short; you can still answer simple menu questions.` : ""}
+
+CURRENT BASKET: ${basketText()}
+
+MENU (id | name | price | description):
+${menuText()}
+
+The WhatsApp chat follows. Reply as the shop with only the text of your next message.`;
+}
+
+const TOOLS = [
+  {name: "get_pickup_times", description: "Free pickup slots for one day (YYYY-MM-DD). Returns the times as HH:mm, or closed: true with the next open days.", inputSchema: {type: "object", properties: {day: {type: "string", description: "YYYY-MM-DD"}}, required: ["day"]},
+    execute(i) {
+      const day = String(i.day || ""), s = slots(day);
+      did("time", `Checked pickup times for ${/^\d{4}-/.test(day) ? nice(day) : day}: ` + (s.length ? `${s.length} free, from ${s[0]}` : "none"));
+      if (s.length) return {day, times: s};
+      const next = []; for (let k = 0; k <= 7 && next.length < 3; k++) { const d = addDays(clock().day, k); if (slots(d).length) next.push(`${d} (${nice(d)}) from ${slots(d)[0]}`); }
+      return {day, closed: true, next_open: next};
+    }},
+  {name: "make_order_link", description: "Builds the customer's Storekit basket link from the WHOLE order (replaces any earlier basket). Returns the lines, total and pickup. The link is shown to the customer automatically.", inputSchema: {type: "object", properties: {
+      items: {type: "array", items: {type: "object", properties: {id: {type: "string"}, qty: {type: "integer", minimum: 1}}, required: ["id", "qty"]}},
+      pickup_day: {type: "string", description: "YYYY-MM-DD"}, pickup_time: {type: "string", description: "HH:mm from get_pickup_times"}, payment: {type: "string", enum: ["on_collection", "yoco_link"], description: "pay when collecting (cash or card), or a Yoco link sent by the family"}, kitchen_note: {type: "string"}}, required: ["items", "pickup_day", "pickup_time", "payment"]},
+    execute(i) {
+      const items = Array.isArray(i.items) ? i.items : [];
+      if (!items.length) throw new Error("The order is empty.");
+      const lines = items.map((x) => {
+        const m = byId[String(x.id)], qty = Math.max(1, Math.min(99, parseInt(x.qty, 10) || 1));
+        if (!m) throw new Error(`No menu item with id ${x.id}.`);
+        if (!m.ok) throw new Error(`${m.name} is sold out.`);
+        return {id: m.id, name: m.name, qty, price: m.price};
+      });
+      const day = String(i.pickup_day || ""), time = String(i.pickup_time || "").slice(0, 5);
+      if (!slots(day).includes(time)) throw new Error(`${time} on ${day} isn't a free pickup slot. Call get_pickup_times.`);
+      const total = lines.reduce((a, l) => a + l.qty * l.price, 0);
+      const pay = String(i.payment) === "yoco_link" ? "yoco_link" : "on_collection";
+      basket = {lines, total, pay, when: `${nice(day)} at ${time}`, note: String(i.kitchen_note || "").slice(0, 200), url: BASKET + lines.map((l) => `${l.id}:${l.qty}`).join(",")};
+      pending.push(orderCard(basket));
+      if (pay === "yoco_link") { pending.push(pill(`Sent to the team: send a Yoco link for ${rand(total)}`, "team")); did("team", `Asked the team to send a Yoco link for ${rand(total)}`); }
+      did("order", `Order link: ${lines.map((l) => l.qty + " × " + l.name).join(", ")} · ${rand(total)} · ${basket.when}`);
+      return {ok: true, lines: lines.map((l) => `${l.qty} x ${l.name} ${rand(l.qty * l.price)}`), total: rand(total), pickup: basket.when, payment: pay === "on_collection" ? "pay when collecting, cash or card" : "Yoco link: the family has been asked to send it"};
+    }},
+  {name: "note_for_team", description: "Passes a short message to the family on the shop phone without handing the chat over: e.g. customer running late, extra topping price to confirm, wants gluten-free news, lasagne baking instructions, online voucher.", inputSchema: {type: "object", properties: {note: {type: "string"}}, required: ["note"]},
+    execute(i) {
+      const n = String(i.note || "").slice(0, 160);
+      if (!n) throw new Error("The note is empty.");
+      pending.push(pill("Note for the team: " + n, "team"));
+      did("note", "Note for the team: " + n);
+      return {ok: true};
+    }},
+  {name: "hand_to_team", description: "Alerts the family on the shop phone to take over this chat. Use for allergies, complaints, refunds, events, catering, classes, big orders, off-menu requests or when unsure.", inputSchema: {type: "object", properties: {reason: {type: "string", description: "A few words, e.g. 'nut allergy question'"}, summary: {type: "string", description: "One sentence for the team"}}, required: ["reason"]},
+    execute(i) {
+      handed = String(i.reason || "needs a person").slice(0, 80);
+      pending.push(pill("Sent to the team: " + handed + (i.summary ? " – " + String(i.summary).slice(0, 160) : ""), "team"));
+      did("team", "Handed to the team: " + handed);
+      return {ok: true, note: "The family has been alerted and will reply in this chat."};
+    }}
+];
+let pending = [];
+
+function fmt(t) { return esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/(^|\s)_([^_\n]+)_/g, "$1<i>$2</i>").replace(/\n/g, "<br>"); }
+function bubble(who, text) {
+  const d = document.createElement("div");
+  d.className = "b " + who;
+  d.innerHTML = fmt(text) + `<time>${esc(clock().time)}</time>`;
+  $("#log").append(d); scroll(); return d;
+}
+function setBubble(d, text) { d.classList.remove("wait"); d.innerHTML = fmt(text) + `<time>${esc(clock().time)}</time>`; scroll(); }
+function pill(text, kind) { const p = document.createElement("div"); p.className = "pill " + (kind || ""); p.textContent = text; return p; }
+function orderCard(b) {
+  const c = document.createElement("div");
+  c.className = "order";
+  c.innerHTML = `<header>Your order · The Nose Pizza</header><ul>${b.lines.map((l) => `<li><span>${l.qty} × ${esc(l.name)}</span><span>${rand(l.qty * l.price)}</span></li>`).join("")}</ul>
+    <div class="tot"><span>Total</span><span>${rand(b.total)}</span></div><p>Collect ${esc(b.when)} · 155 Main Road, Walmer</p><p>${b.pay === "on_collection" ? "Pay when you collect – cash or card" : "Pay by Yoco link – we'll send it here"}</p>${b.note ? `<p>Kitchen note: ${esc(b.note)}</p>` : ""}
+    <a href="${esc(b.url)}" target="_blank" rel="noopener">Place my order</a>`;
+  return c;
+}
+function did(kind, text) {
+  if (!didCount++) $("#did").innerHTML = "";
+  const li = document.createElement("li");
+  li.innerHTML = `<b class="${kind}">${{time: "Times", order: "Order", team: "Team", note: "Note"}[kind]}</b><span></span>`;
+  li.lastChild.textContent = text;
+  $("#did").prepend(li);
+}
+function scroll() { const l = $("#log"); l.scrollTop = l.scrollHeight; }
+function setTyping(on) { $("#status").textContent = on ? "typing…" : "online"; $("#status").classList.toggle("typing", on); $("#send").setAttribute("aria-label", on ? "Stop" : "Send"); $("#send").innerHTML = on ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>'; }
+const ERR = {not_granted: "Claude isn't allowed on this page, so the bot can't reply.", sampling_disabled: "Claude isn't available on this account.", rate_limited: "Too many messages for now. Wait a minute and try again.", session_expired: "Please sign in to Claude again.", tools_unavailable: "This Claude app can't run the bot's tools. Try claude.ai in a browser.", refused: "The bot couldn't answer that one. Try wording it differently."};
+
+async function send(text) {
+  if (ctl) return;
+  text = text.trim();
+  if (!text) return;
+  if (!sample) { note("The bot needs Claude to reply. Open this page on claude.ai."); return; }
+  bubble("me", text);
+  turns.push({role: "user", content: text});
+  $("#msg").value = ""; grow();
+  const d = bubble("bot wait", "typing…");
+  ctl = new AbortController(); setTyping(true); pending = [];
+  try {
+    const opts = {signal: ctl.signal, tools: TOOLS, modelTier: $("#smart").checked ? "default" : "quick", onText: ({text}) => setBubble(d, text)};
+    const {text: reply} = await sample([{role: "user", content: rules()}, ...turns.slice(-24)], opts);
+    setBubble(d, reply);
+    turns.push({role: "assistant", content: reply});
+  } catch (e) {
+    turns.pop();
+    if (e && e.code === "cancelled") { if (e.text) setBubble(d, e.text); else d.remove(); }
+    else { d.classList.add("err"); setBubble(d, e && e.text ? e.text : (ERR[e && e.code] || "Something went wrong. Send your message again.")); }
+  } finally {
+    pending.forEach((p) => $("#log").append(p)); pending = [];
+    ctl = null; setTyping(false); scroll();
+  }
+}
+function note(t) { $("#notice").textContent = t; $("#notice").hidden = !t; }
+function grow() { const m = $("#msg"); m.style.height = "auto"; m.style.height = Math.min(m.scrollHeight, 120) + "px"; }
+
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); if (ctl) ctl.abort(); else send($("#msg").value); });
+$("#msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!ctl) send($("#msg").value); } });
+$("#msg").addEventListener("input", grow);
+$("#chips").innerHTML = TRIES.map((t, i) => `<button class="chip" type="button" data-i="${i}">${esc(t)}</button>`).join("");
+$("#chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) send(TRIES[+b.dataset.i]); });
+$("#now").addEventListener("click", setNow);
+["#pday", "#ptime"].forEach((s) => $(s).addEventListener("change", showHours));
+$("#reset").addEventListener("click", () => {
+  if (ctl) ctl.abort();
+  turns = []; basket = null; handed = ""; didCount = 0;
+  $("#log").innerHTML = ""; $("#log").append(pill("Practice chat – you're the customer"));
+  $("#did").innerHTML = '<li class="empty">Nothing yet. Send a message to start.</li>';
+});
+$("#copy").addEventListener("click", async () => {
+  const lines = turns.map((t) => (t.role === "user" ? "Customer: " : "Bot: ") + t.content);
+  const out = `Practice bot chat (${nice(clock().day)} ${clock().time})\n\n` + (lines.join("\n\n") || "(empty)") + (basket ? `\n\nBasket: ${basketText()}` : "") + (handed ? `\nHanded to team: ${handed}` : "");
+  try { await navigator.clipboard.writeText(out); $("#copyNote").textContent = "Copied. Paste it to Claude with what should have happened."; }
+  catch { $("#copyNote").textContent = "Couldn't copy here. Select the chat and copy it by hand."; }
+});
+
+setNow();
+(async () => {
+  try {
+    sample = window.claude ? await window.claude.use("sample") : null;
+    if (!sample) { note("Open this page on claude.ai to chat with the bot. It uses Claude to write its replies."); return; }
+    const lim = await sample.limits().catch(() => null);
+    if (lim && !lim.tools) { note(ERR.tools_unavailable); sample = null; }
+  } catch { note("Open this page on claude.ai to chat with the bot."); }
+})();
+}
+</script>
+</body>
+</html>
